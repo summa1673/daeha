@@ -411,19 +411,20 @@
 
     .small-btn {
       flex: 1;
-      min-width: 100px;
+      min-width: 88px;
       border: 1px solid var(--border);
       background: #fff;
       color: #1e293b;
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
-      padding: 9px 10px;
+      padding: 9px 6px;
       border-radius: 10px;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 5px;
+      gap: 4px;
+      white-space: nowrap;
     }
 
     .small-btn.orange {
@@ -432,9 +433,64 @@
       border-color: var(--orange-border);
     }
 
+    .small-btn.green {
+      background: var(--green-bg);
+      color: var(--green-dark);
+      border-color: var(--green-border);
+    }
+
     .small-btn.csv {
       background: #f8fafc;
       color: #0f172a;
+    }
+
+    .sms-textarea {
+      width: 100%;
+      min-height: 168px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 15px;
+      line-height: 1.55;
+      font-family: inherit;
+      color: var(--text);
+      background: #f8fafc;
+      resize: vertical;
+      outline: none;
+    }
+
+    .sms-textarea:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    .modal-btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1.3fr;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .modal-btn-secondary {
+      padding: 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      background: #f8fafc;
+      color: #334155;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .modal-btn-primary {
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      background: var(--green);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
     }
 
     /* Date Selector Bar */
@@ -1149,8 +1205,9 @@
           <button class="filter-pill" type="button" data-filter="sent" id="filterSent">발송완료 (0)</button>
         </div>
         <div class="action-row">
-          <button id="btnSelectUnsent" class="small-btn orange" type="button">☑ 미발송만 선택</button>
-          <button id="btnExportCsv" class="small-btn csv" type="button">📥 CSV 내보내기</button>
+          <button id="btnSelectUnsent" class="small-btn orange" type="button">☑ 미발송 선택</button>
+          <button id="btnEditSmsTemplate" class="small-btn green" type="button">💬 문자 문구</button>
+          <button id="btnExportCsv" class="small-btn csv" type="button">📥 CSV 저장</button>
         </div>
       </div>
 
@@ -1308,6 +1365,24 @@
     </div>
   </div>
 
+  <!-- SMS Template Modal -->
+  <div id="smsModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title">💬 기본 문자 문구 설정</div>
+        <button id="closeSmsModal" class="modal-close" type="button">✕</button>
+      </div>
+      <div class="setting-sub" style="margin-bottom: 10px; line-height: 1.5;">
+        <b>문자 보내기</b>나 <b>단체 문자 보내기</b>를 누르면 아래 문구가 삼성 문자 입력창에 자동으로 채워집니다.
+      </div>
+      <textarea id="smsTemplateInput" class="sms-textarea" rows="7" placeholder="자동 입력할 문자 내용을 입력하세요"></textarea>
+      <div class="modal-btn-row">
+        <button id="btnResetSmsTemplate" class="modal-btn-secondary" type="button">기본 문구 복원</button>
+        <button id="btnSaveSmsTemplate" class="modal-btn-primary" type="button">✓ 문구 저장</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Dedicated Print Fallback Container -->
   <div id="printArea">
     <img id="printReceiptImg" alt="수선 영수증 출력" />
@@ -1321,6 +1396,15 @@
       const INIT_FLAG_KEY = "phone_date_logger_init_v3";
       const PRINTER_KEY = "phone_date_logger_printer_v13";
       const PREV_PRINTER_KEY = "phone_date_logger_printer_v12";
+      const SMS_TEMPLATE_KEY = "phone_date_logger_sms_template_v1";
+      const DEFAULT_SMS_TEMPLATE = [
+        "안녕하세요~",
+        "수선이 완료되었습니다.",
+        "-옷파는수선집-",
+        "평일9시-19시",
+        "점심시간12시-14시",
+        "*주말휴무*"
+      ].join("\n");
 
       let rawDigits = "010";
       let currentTab = "keypad";
@@ -1354,6 +1438,7 @@
       ];
 
       let printerConfig = loadPrinterConfig();
+      let smsTemplate = loadSmsTemplate();
       let records = loadRecords();
 
       // DOM elements
@@ -1411,6 +1496,8 @@
       const elPreviewCanvas = document.getElementById("receiptPreviewCanvas");
       const elPrintReceiptImg = document.getElementById("printReceiptImg");
       const elDynamicPageStyle = document.getElementById("dynamicPageStyle");
+      const elSmsModal = document.getElementById("smsModal");
+      const elSmsTemplateInput = document.getElementById("smsTemplateInput");
       const elToast = document.getElementById("toast");
 
       let toastTimer = null;
@@ -1586,6 +1673,21 @@
       function savePrinterConfig() {
         try {
           localStorage.setItem(PRINTER_KEY, JSON.stringify(printerConfig));
+        } catch (e) {}
+      }
+
+      function loadSmsTemplate() {
+        try {
+          const saved = localStorage.getItem(SMS_TEMPLATE_KEY);
+          if (saved !== null) return saved;
+        } catch (e) {}
+        return DEFAULT_SMS_TEMPLATE;
+      }
+
+      function saveSmsTemplate(text) {
+        smsTemplate = String(text ?? "");
+        try {
+          localStorage.setItem(SMS_TEMPLATE_KEY, smsTemplate);
         } catch (e) {}
       }
 
@@ -2313,7 +2415,14 @@
         const cleanNumbers = phoneList
           .map((p) => String(p || "").replace(/\D/g, ""))
           .filter(Boolean);
-        return `sms:${cleanNumbers.join(";")}`;
+        const recipients = cleanNumbers.join(";");
+        const body = (smsTemplate || "").trim();
+        if (!body) {
+          return `sms:${recipients}`;
+        }
+        const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+        const sep = isIOS ? "&" : "?";
+        return `sms:${recipients}${sep}body=${encodeURIComponent(body)}`;
       }
 
       function markRecordsSent(ids) {
@@ -2722,6 +2831,32 @@
             ? `전체 기록 ${targetRecords.length}건을 CSV로 저장했습니다.`
             : `${selectedDate} 기록 ${targetRecords.length}건을 CSV로 저장했습니다.`
         );
+      });
+
+      // SMS Template Modal Events
+      document.getElementById("btnEditSmsTemplate").addEventListener("click", () => {
+        elSmsTemplateInput.value = smsTemplate;
+        elSmsModal.classList.add("open");
+      });
+
+      document.getElementById("closeSmsModal").addEventListener("click", () => {
+        elSmsModal.classList.remove("open");
+      });
+
+      elSmsModal.addEventListener("click", (e) => {
+        if (e.target === elSmsModal) elSmsModal.classList.remove("open");
+      });
+
+      document.getElementById("btnResetSmsTemplate").addEventListener("click", () => {
+        elSmsTemplateInput.value = DEFAULT_SMS_TEMPLATE;
+        showToast("기본 안내 문구로 복원했습니다. [문구 저장]을 눌러 적용하세요.");
+      });
+
+      document.getElementById("btnSaveSmsTemplate").addEventListener("click", () => {
+        saveSmsTemplate(elSmsTemplateInput.value);
+        renderRecords();
+        elSmsModal.classList.remove("open");
+        showToast("기본 문자 문구를 저장했습니다.");
       });
 
       // Printer Modal Events
