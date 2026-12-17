@@ -946,6 +946,46 @@
       color: #fff;
     }
 
+    .width-ctrl-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .width-step-btn {
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: #1e293b;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .width-step-btn:active {
+      background: #e2e8f0;
+    }
+
+    .width-range {
+      flex: 1;
+      accent-color: var(--primary);
+      height: 24px;
+      cursor: pointer;
+    }
+
+    .width-val-badge {
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
     .preview-box {
       margin-top: 14px;
       background: #e2e8f0;
@@ -1050,7 +1090,7 @@
 
       #printReceiptImg {
         display: block;
-        width: 100%;
+        max-width: 100%;
         height: auto;
         margin: 0 auto;
         page-break-inside: avoid;
@@ -1196,14 +1236,30 @@
         </div>
       </div>
 
-      <div class="setting-row">
+      <div class="setting-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
         <div>
-          <div class="setting-label">용지 폭</div>
-          <div class="setting-sub">79×80mm 용지는 80mm 선택</div>
+          <div class="setting-label">용지 폭 (프린터 해상도)</div>
+          <div class="setting-sub">오른쪽이 잘리면 80mm 세우(512dot) 선택</div>
         </div>
-        <div class="seg-group">
-          <button id="width58Btn" class="seg-btn" type="button">58mm</button>
-          <button id="width80Btn" class="seg-btn active" type="button">80mm</button>
+        <div class="seg-group" style="width: 100%; flex-wrap: wrap;">
+          <button id="width384Btn" class="seg-btn" type="button">58mm (384)</button>
+          <button id="width512Btn" class="seg-btn active" type="button">80mm 세우 (512)</button>
+          <button id="width576Btn" class="seg-btn" type="button">80mm 일반 (576)</button>
+        </div>
+      </div>
+
+      <div class="setting-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+        <div style="display: flex; align-items: center; justify-content: space-between; width: 100%; gap: 8px;">
+          <div>
+            <div class="setting-label">인쇄 폭 미세 조절</div>
+            <div class="setting-sub">오른쪽이 미세하게 잘리면 숫자를 줄여 맞추세요</div>
+          </div>
+          <span id="widthScaleBadge" class="width-val-badge">100% (512dot)</span>
+        </div>
+        <div class="width-ctrl-row">
+          <button id="btnWidthMinus" class="width-step-btn" type="button">-2%</button>
+          <input id="widthScaleRange" class="width-range" type="range" min="70" max="100" step="2" value="100" aria-label="인쇄 폭 조절" />
+          <button id="btnWidthPlus" class="width-step-btn" type="button">+2%</button>
         </div>
       </div>
 
@@ -1263,7 +1319,8 @@
     (function () {
       const STORAGE_KEY = "phone_date_logger_records_v3";
       const INIT_FLAG_KEY = "phone_date_logger_init_v3";
-      const PRINTER_KEY = "phone_date_logger_printer_v12";
+      const PRINTER_KEY = "phone_date_logger_printer_v13";
+      const PREV_PRINTER_KEY = "phone_date_logger_printer_v12";
 
       let rawDigits = "010";
       let currentTab = "keypad";
@@ -1336,8 +1393,13 @@
       const elModeSystemBtn = document.getElementById("modeSystemBtn");
       const elBleFastBtn = document.getElementById("bleFastBtn");
       const elBleSafeBtn = document.getElementById("bleSafeBtn");
-      const elWidth58Btn = document.getElementById("width58Btn");
-      const elWidth80Btn = document.getElementById("width80Btn");
+      const elWidth384Btn = document.getElementById("width384Btn");
+      const elWidth512Btn = document.getElementById("width512Btn");
+      const elWidth576Btn = document.getElementById("width576Btn");
+      const elWidthScaleBadge = document.getElementById("widthScaleBadge");
+      const elWidthScaleRange = document.getElementById("widthScaleRange");
+      const elBtnWidthMinus = document.getElementById("btnWidthMinus");
+      const elBtnWidthPlus = document.getElementById("btnWidthPlus");
       const elToggleAutoCut = document.getElementById("toggleAutoCut");
       const elCutGsv1Btn = document.getElementById("cutGsv1Btn");
       const elCutGsv66Btn = document.getElementById("cutGsv66Btn");
@@ -1482,6 +1544,12 @@
         return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7, 11)}`;
       }
 
+      function clampWidthScale(val) {
+        const n = Number(val);
+        if (!Number.isFinite(n)) return 100;
+        return Math.min(100, Math.max(70, Math.round(n / 2) * 2));
+      }
+
       function loadPrinterConfig() {
         try {
           const saved = JSON.parse(localStorage.getItem(PRINTER_KEY) || "null");
@@ -1490,14 +1558,29 @@
               autoPrint: Boolean(saved.autoPrint),
               printMode: ["direct", "rawbt", "system"].includes(saved.printMode) ? saved.printMode : "direct",
               bleSpeed: saved.bleSpeed === "safe" ? "safe" : "fast",
-              paperWidth: saved.paperWidth === 58 ? 58 : 80,
+              paperDots: [384, 512, 576].includes(Number(saved.paperDots)) ? Number(saved.paperDots) : 512,
+              widthScale: clampWidthScale(saved.widthScale ?? 100),
               autoCut: saved.autoCut !== false,
               cutMode: ["gsv1", "gsv66", "esci", "escm"].includes(saved.cutMode) ? saved.cutMode : "gsv1",
               lengthMode: ["short", "mid", "long"].includes(saved.lengthMode) ? saved.lengthMode : "mid"
             };
           }
+          // Migrate from v12 while upgrading 80mm default from 576 to Sewoo 512dot
+          const prev = JSON.parse(localStorage.getItem(PREV_PRINTER_KEY) || "null");
+          if (prev) {
+            return {
+              autoPrint: Boolean(prev.autoPrint),
+              printMode: ["direct", "rawbt", "system"].includes(prev.printMode) ? prev.printMode : "direct",
+              bleSpeed: prev.bleSpeed === "safe" ? "safe" : "fast",
+              paperDots: prev.paperWidth === 58 ? 384 : 512,
+              widthScale: 100,
+              autoCut: prev.autoCut !== false,
+              cutMode: ["gsv1", "gsv66", "esci", "escm"].includes(prev.cutMode) ? prev.cutMode : "gsv1",
+              lengthMode: ["short", "mid", "long"].includes(prev.lengthMode) ? prev.lengthMode : "mid"
+            };
+          }
         } catch (e) {}
-        return { autoPrint: true, printMode: "direct", bleSpeed: "fast", paperWidth: 80, autoCut: true, cutMode: "gsv1", lengthMode: "mid" };
+        return { autoPrint: true, printMode: "direct", bleSpeed: "fast", paperDots: 512, widthScale: 100, autoCut: true, cutMode: "gsv1", lengthMode: "mid" };
       }
 
       function savePrinterConfig() {
@@ -1506,10 +1589,18 @@
         } catch (e) {}
       }
 
+      function getEffectiveDotWidth() {
+        const raw = printerConfig.paperDots * (printerConfig.widthScale / 100);
+        return Math.max(256, Math.floor(raw / 8) * 8);
+      }
+
       function applyPrintLayout() {
-        const w = printerConfig.paperWidth === 58 ? "58mm" : "80mm";
-        elDynamicPageStyle.textContent = `@page { size: ${w} auto; margin: 0mm; }`;
-        elPrintReceiptImg.style.width = "100%";
+        const is58 = printerConfig.paperDots === 384;
+        const pageW = is58 ? "58mm" : "80mm";
+        elDynamicPageStyle.textContent = `@page { size: ${pageW} auto; margin: 0mm; }`;
+        const basePct = is58 ? 72 : (printerConfig.paperDots === 512 ? 96 : 100);
+        const finalPct = Math.max(50, Math.min(100, Math.round(basePct * (printerConfig.widthScale / 100))));
+        elPrintReceiptImg.style.width = `${finalPct}%`;
       }
 
       function loadRecords() {
@@ -1668,8 +1759,11 @@
         elBleSafeBtn.classList.toggle("active", printerConfig.bleSpeed === "safe");
         renderDirectConnBar();
 
-        elWidth58Btn.classList.toggle("active", printerConfig.paperWidth === 58);
-        elWidth80Btn.classList.toggle("active", printerConfig.paperWidth === 80);
+        elWidth384Btn.classList.toggle("active", printerConfig.paperDots === 384);
+        elWidth512Btn.classList.toggle("active", printerConfig.paperDots === 512);
+        elWidth576Btn.classList.toggle("active", printerConfig.paperDots === 576);
+        elWidthScaleRange.value = String(printerConfig.widthScale);
+        elWidthScaleBadge.textContent = `${printerConfig.widthScale}% (${getEffectiveDotWidth()}dot)`;
 
         elToggleAutoCut.textContent = printerConfig.autoCut ? "ON" : "OFF";
         elToggleAutoCut.className = printerConfig.autoCut ? "toggle-btn on" : "toggle-btn off";
@@ -1687,9 +1781,8 @@
       }
 
       function drawReceiptCanvas(record, canvas) {
-        const is58 = printerConfig.paperWidth === 58;
-        const width = is58 ? 384 : 576;
-        const scale = is58 ? 384 / 576 : 1;
+        const width = getEffectiveDotWidth();
+        const scale = width / 576;
         const baseHeight =
           printerConfig.lengthMode === "short"
             ? 1060
@@ -1705,9 +1798,9 @@
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, width, height);
 
-        const pad = Math.round(10 * scale);
+        const pad = Math.max(4, Math.round(8 * scale));
         const innerW = width - pad * 2;
-        const col1W = Math.round(184 * scale);
+        const col1W = Math.round(180 * scale);
         const col2X = pad + col1W;
         const col2W = innerW - col1W;
 
@@ -1797,9 +1890,9 @@
         ctx.font = `800 ${Math.round(35 * scale)}px sans-serif`;
         const compY = y1 + rowH2 / 2;
         ctx.fillText("20", col2X + Math.round(14 * scale), compY);
-        ctx.fillText("년", col2X + Math.round(118 * scale), compY);
-        ctx.fillText("월", col2X + Math.round(224 * scale), compY);
-        ctx.fillText("일", col2X + Math.round(324 * scale), compY);
+        ctx.fillText("년", col2X + Math.round(112 * scale), compY);
+        ctx.fillText("월", col2X + Math.round(212 * scale), compY);
+        ctx.fillText("일", col2X + Math.round(312 * scale), compY);
 
         // Row 3: 핸드폰번호 (자동 입력, 크고 굵게)
         ctx.font = `900 ${Math.round(56 * scale)}px sans-serif`;
@@ -1853,9 +1946,10 @@
 
         const widthBytes = Math.ceil(width / 8);
         const rasterSize = widthBytes * height;
-        // ESC @ (init) + GS v 0 m=0 (raster bit image)
+        // ESC @ (init) + ESC a 1 (center) + GS v 0 m=0 (raster bit image)
         const header = [
           0x1b, 0x40,
+          0x1b, 0x61, 0x01,
           0x1d, 0x76, 0x30, 0x00,
           widthBytes & 0xff, (widthBytes >> 8) & 0xff,
           height & 0xff, (height >> 8) & 0xff
@@ -2211,6 +2305,8 @@
           memo: ""
         };
         drawReceiptCanvas(sampleRecord, elPreviewCanvas);
+        const effW = getEffectiveDotWidth();
+        elPreviewCanvas.style.maxWidth = `${Math.max(120, Math.round(220 * (effW / 576)))}px`;
       }
 
       function buildSamsungSmsHref(phoneList) {
@@ -2695,18 +2791,34 @@
         renderPrinterUI();
       });
 
-      elWidth58Btn.addEventListener("click", () => {
-        printerConfig.paperWidth = 58;
+      function setPaperDots(dots) {
+        printerConfig.paperDots = dots;
         savePrinterConfig();
         renderPrinterUI();
         updatePreviewCanvas();
+      }
+
+      function setWidthScale(scaleVal) {
+        printerConfig.widthScale = clampWidthScale(scaleVal);
+        savePrinterConfig();
+        renderPrinterUI();
+        updatePreviewCanvas();
+      }
+
+      elWidth384Btn.addEventListener("click", () => setPaperDots(384));
+      elWidth512Btn.addEventListener("click", () => setPaperDots(512));
+      elWidth576Btn.addEventListener("click", () => setPaperDots(576));
+
+      elWidthScaleRange.addEventListener("input", () => {
+        setWidthScale(elWidthScaleRange.value);
       });
 
-      elWidth80Btn.addEventListener("click", () => {
-        printerConfig.paperWidth = 80;
-        savePrinterConfig();
-        renderPrinterUI();
-        updatePreviewCanvas();
+      elBtnWidthMinus.addEventListener("click", () => {
+        setWidthScale(printerConfig.widthScale - 2);
+      });
+
+      elBtnWidthPlus.addEventListener("click", () => {
+        setWidthScale(printerConfig.widthScale + 2);
       });
 
       elToggleAutoCut.addEventListener("click", () => {
