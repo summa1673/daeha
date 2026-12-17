@@ -600,6 +600,43 @@
       cursor: pointer;
     }
 
+    .sort-row {
+      display: grid;
+      grid-template-columns: 0.85fr 1fr 1.25fr;
+      gap: 6px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .sort-btn {
+      height: 36px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: #334155;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      padding: 0 4px;
+    }
+
+    .sort-btn.active {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #fff;
+    }
+
+    .phone-last4 {
+      color: var(--primary-dark);
+      background: var(--primary-light);
+      padding: 1px 6px;
+      border-radius: 7px;
+    }
+
     .date-group {
       margin-bottom: 16px;
     }
@@ -1201,6 +1238,11 @@
         font-size: 15px;
       }
 
+      .sort-btn {
+        height: 42px;
+        font-size: 15px;
+      }
+
       .date-header {
         padding: 10px 14px;
         font-size: 16px;
@@ -1362,6 +1404,11 @@
             <span>달력에서 선택</span>
             <input id="nativeDatePicker" class="native-date-overlay" type="date" aria-label="달력에서 날짜 선택" />
           </label>
+        </div>
+        <div class="sort-row" role="group" aria-label="정렬 순서 선택">
+          <button id="btnSortLatest" class="sort-btn active" type="button" data-sort="latest">최신순</button>
+          <button id="btnSortReceipt" class="sort-btn" type="button" data-sort="receipt">접수순 (1번~)</button>
+          <button id="btnSortLast4" class="sort-btn" type="button" data-sort="last4">뒷번호순 (0000~)</button>
         </div>
       </section>
 
@@ -1562,6 +1609,7 @@
       const PREV_PRINTER_KEY = "phone_date_logger_printer_v12";
       const SMS_TEMPLATE_KEY = "phone_date_logger_sms_template_v1";
       const SOUND_KEY = "phone_date_logger_sound_v1";
+      const SORT_KEY = "phone_date_logger_sort_v1";
       const DEFAULT_SMS_TEMPLATE = [
         "안녕하세요~",
         "수선이 완료되었습니다.",
@@ -1575,6 +1623,7 @@
       let currentTab = "keypad";
       let currentFilter = "all";
       let selectedDate = "all"; // "all" or "YYYY-MM-DD"
+      let currentSort = loadSortMode(); // "latest" | "receipt" | "last4"
       let selectedIds = new Set();
 
       // Direct Chrome WebBluetooth / WebUSB state
@@ -1629,6 +1678,9 @@
       const elBtnDateAll = document.getElementById("btnDateAll");
       const elBtnDateToday = document.getElementById("btnDateToday");
       const elNativeDatePicker = document.getElementById("nativeDatePicker");
+      const elBtnSortLatest = document.getElementById("btnSortLatest");
+      const elBtnSortReceipt = document.getElementById("btnSortReceipt");
+      const elBtnSortLast4 = document.getElementById("btnSortLast4");
       const elBulkBar = document.getElementById("bulkBar");
       const elBulkCountText = document.getElementById("bulkCountText");
       const elBulkSmsLink = document.getElementById("bulkSmsLink");
@@ -1874,6 +1926,59 @@
         try {
           localStorage.setItem(SOUND_KEY, soundEnabled ? "1" : "0");
         } catch (e) {}
+      }
+
+      function loadSortMode() {
+        try {
+          const saved = localStorage.getItem(SORT_KEY);
+          if (["latest", "receipt", "last4"].includes(saved)) return saved;
+        } catch (e) {}
+        return "latest";
+      }
+
+      function saveSortMode(mode) {
+        currentSort = ["latest", "receipt", "last4"].includes(mode) ? mode : "latest";
+        try {
+          localStorage.setItem(SORT_KEY, currentSort);
+        } catch (e) {}
+      }
+
+      function getLast4SortVal(rec) {
+        const digits = String(rec.rawPhone || rec.phone || "").replace(/\D/g, "");
+        if (!digits) return 99999;
+        const last4 = digits.slice(-4);
+        const num = Number(last4);
+        return Number.isFinite(num) ? num : 99999;
+      }
+
+      function sortRecordsList(list) {
+        return [...list].sort((a, b) => {
+          if (currentSort === "last4") {
+            const diff = getLast4SortVal(a) - getLast4SortVal(b);
+            if (diff !== 0) return diff;
+            return (Number(a.seq) || 0) - (Number(b.seq) || 0);
+          }
+          if (currentSort === "receipt") {
+            return (Number(a.seq) || 0) - (Number(b.seq) || 0);
+          }
+          // Default: latest (No. descending)
+          return (Number(b.seq) || 0) - (Number(a.seq) || 0);
+        });
+      }
+
+      function renderSortUI() {
+        if (!elBtnSortLatest) return;
+        elBtnSortLatest.classList.toggle("active", currentSort === "latest");
+        elBtnSortReceipt.classList.toggle("active", currentSort === "receipt");
+        elBtnSortLast4.classList.toggle("active", currentSort === "last4");
+      }
+
+      function formatPhoneHtml(phoneStr) {
+        const safe = escapeHtml(phoneStr || "");
+        if (currentSort !== "last4") return safe;
+        const match = safe.match(/^(.*?)(\d{4})$/);
+        if (!match) return safe;
+        return `${match[1]}<span class="phone-last4">${match[2]}</span>`;
       }
 
       function renderSoundUI() {
@@ -2700,6 +2805,7 @@
 
       function renderRecords() {
         renderDateSelector();
+        renderSortUI();
 
         const today = getTodayStr();
         const dateScoped =
@@ -2777,7 +2883,7 @@
           });
           groupEl.appendChild(headerEl);
 
-          groups[dateStr].forEach((rec) => {
+          sortRecordsList(groups[dateStr]).forEach((rec) => {
             const card = document.createElement("article");
             card.className = `record-card${rec.sent ? " sent" : ""}${selectedIds.has(rec.id) ? " selected" : ""}`;
 
@@ -2796,7 +2902,7 @@
                       </button>
                       <span class="rec-time">${rec.time}</span>
                     </div>
-                    <div class="rec-phone">${rec.phone}</div>
+                    <div class="rec-phone">${formatPhoneHtml(rec.phone)}</div>
                     ${rec.memo ? `<div class="rec-memo">📝 ${escapeHtml(rec.memo)}</div>` : ""}
                   </div>
                 </div>
@@ -3001,6 +3107,21 @@
         setSelectedDate(getTodayStr());
       });
 
+      document.querySelectorAll(".sort-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const mode = btn.getAttribute("data-sort");
+          saveSortMode(mode);
+          renderRecords();
+          const label =
+            mode === "last4"
+              ? "뒷번호 4자리 빠른순으로 정렬했습니다."
+              : mode === "receipt"
+              ? "접수순(1번부터)으로 정렬했습니다."
+              : "최신순으로 정렬했습니다.";
+          showToast(label);
+        });
+      });
+
       elNativeDatePicker.addEventListener("change", () => {
         if (elNativeDatePicker.value) {
           setSelectedDate(elNativeDatePicker.value);
@@ -3068,7 +3189,19 @@
           return;
         }
         const header = ["날짜", "No", "저장시간", "전화번호", "메모", "문자발송여부", "발송시간"];
-        const rows = targetRecords.map((r) => [
+        const sortedForCsv = [...targetRecords].sort((a, b) => {
+          if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+          if (currentSort === "last4") {
+            const diff = getLast4SortVal(a) - getLast4SortVal(b);
+            if (diff !== 0) return diff;
+            return (Number(a.seq) || 0) - (Number(b.seq) || 0);
+          }
+          if (currentSort === "receipt") {
+            return (Number(a.seq) || 0) - (Number(b.seq) || 0);
+          }
+          return (Number(b.seq) || 0) - (Number(a.seq) || 0);
+        });
+        const rows = sortedForCsv.map((r) => [
           r.date,
           r.seq,
           r.time,
