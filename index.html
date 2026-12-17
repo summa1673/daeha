@@ -105,25 +105,6 @@
       gap: 6px;
     }
 
-    .fs-btn {
-      border: 1.5px solid rgba(255, 255, 255, 0.55);
-      background: rgba(255, 255, 255, 0.16);
-      color: #fff;
-      font-size: 13px;
-      font-weight: 700;
-      padding: 6px 10px;
-      border-radius: 999px;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      gap: 4px;
-      white-space: nowrap;
-    }
-
-    .fs-btn:active {
-      background: rgba(255, 255, 255, 0.3);
-    }
-
     .printer-btn {
       border: 1.5px solid rgba(255, 255, 255, 0.55);
       background: rgba(255, 255, 255, 0.16);
@@ -970,6 +951,21 @@
       cursor: pointer;
     }
 
+    .setting-section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      background: var(--primary-light);
+      padding: 6px 10px;
+      border-radius: 8px;
+      margin: 14px 0 4px;
+      letter-spacing: -0.2px;
+    }
+
+    .setting-section-title.first {
+      margin-top: 0;
+    }
+
     .setting-row {
       display: flex;
       align-items: center;
@@ -1160,7 +1156,6 @@
         font-size: 25px;
       }
 
-      .fs-btn,
       .printer-btn {
         font-size: 16px;
         padding: 8px 15px;
@@ -1299,8 +1294,7 @@
       <header class="header">
         <div class="header-title">옷파는 수선집</div>
         <div class="header-actions">
-          <button id="btnFullscreen" class="fs-btn" type="button" title="전체화면 전환">⛶ 전체화면</button>
-          <button id="printerStatusBtn" class="printer-btn on" type="button">🖨️ 직결출력 ON</button>
+          <button id="printerStatusBtn" class="printer-btn on" type="button">⚙️ 설정 · 직결 ON</button>
         </div>
       </header>
 
@@ -1384,13 +1378,41 @@
     </div>
   </div>
 
-  <!-- Printer Modal -->
+  <!-- Unified Settings Modal -->
   <div id="printerModal" class="modal-backdrop">
     <div class="modal">
       <div class="modal-head">
-        <div class="modal-title">🖨️ 수선 영수증 출력 설정</div>
+        <div class="modal-title">⚙️ 전체 설정</div>
         <button id="closePrinterModal" class="modal-close" type="button">✕</button>
       </div>
+
+      <div class="setting-section-title first">📱 화면 · 소리 · 문자 설정</div>
+
+      <div id="fullscreenSettingRow" class="setting-row">
+        <div>
+          <div class="setting-label">전체화면 모드</div>
+          <div class="setting-sub">크롬 주소창과 탭 바를 숨기고 전체화면으로 표시</div>
+        </div>
+        <button id="btnFullscreen" class="toggle-btn off" type="button">OFF</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">키패드 입력 소리</div>
+          <div class="setting-sub">숫자·지우기·저장 버튼 터치 시 효과음 재생</div>
+        </div>
+        <button id="btnToggleSound" class="toggle-btn on" type="button">ON</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">기본 문자 문구</div>
+          <div class="setting-sub">문자 보내기 시 자동 입력되는 안내 문구 편집</div>
+        </div>
+        <button id="btnOpenSmsFromSettings" class="seg-btn active" type="button">문구 수정</button>
+      </div>
+
+      <div class="setting-section-title">🖨️ 프린터 · 수선 영수증 설정</div>
 
       <div class="setting-row">
         <div>
@@ -1539,6 +1561,7 @@
       const PRINTER_KEY = "phone_date_logger_printer_v13";
       const PREV_PRINTER_KEY = "phone_date_logger_printer_v12";
       const SMS_TEMPLATE_KEY = "phone_date_logger_sms_template_v1";
+      const SOUND_KEY = "phone_date_logger_sound_v1";
       const DEFAULT_SMS_TEMPLATE = [
         "안녕하세요~",
         "수선이 완료되었습니다.",
@@ -1581,10 +1604,13 @@
 
       let printerConfig = loadPrinterConfig();
       let smsTemplate = loadSmsTemplate();
+      let soundEnabled = loadSoundEnabled();
+      let audioCtx = null;
       let records = loadRecords();
 
       // DOM elements
       const elTodayDateText = document.getElementById("todayDateText");
+      const elBtnToggleSound = document.getElementById("btnToggleSound");
       const elNextSeqBadge = document.getElementById("nextSeqBadge");
       const elPhoneDisplay = document.getElementById("phoneDisplay");
       const elBtnSave = document.getElementById("btnSave");
@@ -1606,6 +1632,7 @@
       const elBulkBar = document.getElementById("bulkBar");
       const elBulkCountText = document.getElementById("bulkCountText");
       const elBulkSmsLink = document.getElementById("bulkSmsLink");
+      const elFullscreenSettingRow = document.getElementById("fullscreenSettingRow");
       const elBtnFullscreen = document.getElementById("btnFullscreen");
       const elPrinterStatusBtn = document.getElementById("printerStatusBtn");
       const elPrinterModal = document.getElementById("printerModal");
@@ -1834,6 +1861,79 @@
         } catch (e) {}
       }
 
+      function loadSoundEnabled() {
+        try {
+          const saved = localStorage.getItem(SOUND_KEY);
+          if (saved === "0") return false;
+        } catch (e) {}
+        return true;
+      }
+
+      function saveSoundEnabled(enabled) {
+        soundEnabled = Boolean(enabled);
+        try {
+          localStorage.setItem(SOUND_KEY, soundEnabled ? "1" : "0");
+        } catch (e) {}
+      }
+
+      function renderSoundUI() {
+        if (!elBtnToggleSound) return;
+        elBtnToggleSound.textContent = soundEnabled ? "ON" : "OFF";
+        elBtnToggleSound.className = soundEnabled ? "toggle-btn on" : "toggle-btn off";
+      }
+
+      function getAudioContext() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!audioCtx) {
+          audioCtx = new AudioCtx();
+        }
+        return audioCtx;
+      }
+
+      function scheduleKeyTone(ctx, type) {
+        const now = ctx.currentTime;
+        const playNote = (freq, startOffset, duration, peakGain, wave = "sine") => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = wave;
+          osc.frequency.setValueAtTime(freq, now + startOffset);
+          gain.gain.setValueAtTime(0.001, now + startOffset);
+          gain.gain.linearRampToValueAtTime(peakGain, now + startOffset + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + startOffset + duration);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + startOffset);
+          osc.stop(now + startOffset + duration + 0.01);
+        };
+
+        if (type === "digit") {
+          playNote(960, 0, 0.055, 0.28, "sine");
+        } else if (type === "fn") {
+          playNote(520, 0, 0.055, 0.24, "sine");
+        } else if (type === "save") {
+          playNote(784, 0, 0.065, 0.26, "sine");
+          playNote(1046.5, 0.065, 0.095, 0.28, "sine");
+        } else if (type === "error") {
+          playNote(280, 0, 0.09, 0.22, "triangle");
+        }
+      }
+
+      function playKeySound(type = "digit") {
+        if (!soundEnabled) return;
+        try {
+          const ctx = getAudioContext();
+          if (!ctx) return;
+          if (ctx.state === "suspended") {
+            ctx.resume().then(() => {
+              scheduleKeyTone(ctx, type);
+            }).catch(() => {});
+          } else {
+            scheduleKeyTone(ctx, type);
+          }
+        } catch (e) {}
+      }
+
       function getEffectiveDotWidth() {
         const raw = printerConfig.paperDots * (printerConfig.widthScale / 100);
         return Math.max(256, Math.floor(raw / 8) * 8);
@@ -1919,7 +2019,7 @@
 
       function updateHeaderPrinterBadge() {
         if (!printerConfig.autoPrint) {
-          elPrinterStatusBtn.textContent = "🖨️ 출력 OFF";
+          elPrinterStatusBtn.textContent = "⚙️ 설정 · 출력 OFF";
           elPrinterStatusBtn.className = "printer-btn off";
           return;
         }
@@ -1928,16 +2028,16 @@
           const isUsbConnected = directState.type === "usb" && directState.usbDevice && directState.usbDevice.opened;
           const isBleConnected = directState.type === "ble" && directState.bleDevice && directState.bleDevice.gatt && directState.bleDevice.gatt.connected && directState.bleChar;
           if (isUsbConnected) {
-            elPrinterStatusBtn.textContent = "🟢 USB 연결됨";
+            elPrinterStatusBtn.textContent = "⚙️ 설정 · 🟢 USB";
           } else if (isBleConnected) {
-            elPrinterStatusBtn.textContent = "🟢 BLE 연결됨";
+            elPrinterStatusBtn.textContent = "⚙️ 설정 · 🟢 BLE";
           } else {
-            elPrinterStatusBtn.textContent = "🖨️ 직결출력 ON";
+            elPrinterStatusBtn.textContent = "⚙️ 설정 · 직결 ON";
           }
         } else if (printerConfig.printMode === "rawbt") {
-          elPrinterStatusBtn.textContent = "🖨️ RawBT ON";
+          elPrinterStatusBtn.textContent = "⚙️ 설정 · RawBT";
         } else {
-          elPrinterStatusBtn.textContent = "🖨️ 인쇄창 ON";
+          elPrinterStatusBtn.textContent = "⚙️ 설정 · 인쇄창";
         }
       }
 
@@ -2500,7 +2600,7 @@
           return;
         }
 
-        showToast("우측 상단 [직결출력 ON] 설정창에서 BLE 또는 USB 프린터를 연결해 주세요.");
+        showToast("우측 상단 [⚙️ 설정] 창에서 BLE 또는 USB 프린터를 연결해 주세요.");
       }
 
       function triggerPrint(record) {
@@ -2803,20 +2903,37 @@
         renderRecords();
       });
 
+      elBtnToggleSound.addEventListener("click", () => {
+        saveSoundEnabled(!soundEnabled);
+        renderSoundUI();
+        if (soundEnabled) {
+          playKeySound("digit");
+          showToast("키패드 소리를 켰습니다.");
+        } else {
+          showToast("키패드 소리를 껐습니다.");
+        }
+      });
+
       document.querySelectorAll(".key-btn[data-key]").forEach((btn) => {
         btn.addEventListener("click", () => {
-          if (rawDigits.length >= 11) return;
+          if (rawDigits.length >= 11) {
+            playKeySound("error");
+            return;
+          }
+          playKeySound("digit");
           rawDigits += btn.getAttribute("data-key");
           renderKeypadDisplay();
         });
       });
 
       document.getElementById("btnBack").addEventListener("click", () => {
+        playKeySound("fn");
         rawDigits = rawDigits.slice(0, -1);
         renderKeypadDisplay();
       });
 
       document.getElementById("btnClear").addEventListener("click", () => {
+        playKeySound("fn");
         if (rawDigits === "010") {
           rawDigits = "";
           showToast("입력을 비웠습니다. 지역번호를 입력할 수 있습니다.");
@@ -2828,9 +2945,11 @@
 
       document.getElementById("btnSave").addEventListener("click", () => {
         if (!rawDigits || rawDigits === "010" || rawDigits.length < 8) {
+          playKeySound("error");
           showToast("전화번호를 정확히 입력해 주세요.");
           return;
         }
+        playKeySound("save");
 
         const now = new Date();
         const today = getTodayStr(now);
@@ -3002,11 +3121,19 @@
         showToast("기본 문자 문구를 저장했습니다.");
       });
 
-      // Printer Modal Events
+      // Unified Settings Modal Events
       elPrinterStatusBtn.addEventListener("click", () => {
+        renderSoundUI();
+        updateFullscreenBtn();
         renderPrinterUI();
         updatePreviewCanvas();
         elPrinterModal.classList.add("open");
+      });
+
+      document.getElementById("btnOpenSmsFromSettings").addEventListener("click", () => {
+        elPrinterModal.classList.remove("open");
+        elSmsTemplateInput.value = smsTemplate;
+        elSmsModal.classList.add("open");
       });
 
       document.getElementById("closePrinterModal").addEventListener("click", () => {
@@ -3162,10 +3289,12 @@
         triggerPrint(testRec);
       });
 
-      // Fullscreen toggle (hides Chrome address/tab bar on Galaxy Tab A7)
+      // Fullscreen toggle inside Settings modal (hides Chrome address/tab bar on Galaxy Tab A7)
       function updateFullscreenBtn() {
+        if (!elBtnFullscreen) return;
         const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
-        elBtnFullscreen.textContent = isFs ? "✕ 전체해제" : "⛶ 전체화면";
+        elBtnFullscreen.textContent = isFs ? "ON" : "OFF";
+        elBtnFullscreen.className = isFs ? "toggle-btn on" : "toggle-btn off";
       }
 
       if (elBtnFullscreen) {
@@ -3174,7 +3303,7 @@
           document.documentElement.webkitRequestFullscreen
         );
         if (!canFs) {
-          elBtnFullscreen.style.display = "none";
+          if (elFullscreenSettingRow) elFullscreenSettingRow.style.display = "none";
         } else {
           elBtnFullscreen.addEventListener("click", async () => {
             try {
@@ -3185,12 +3314,14 @@
                 } else if (document.documentElement.webkitRequestFullscreen) {
                   document.documentElement.webkitRequestFullscreen();
                 }
+                showToast("전체화면 모드로 전환했습니다.");
               } else {
                 if (document.exitFullscreen) {
                   await document.exitFullscreen();
                 } else if (document.webkitExitFullscreen) {
                   document.webkitExitFullscreen();
                 }
+                showToast("전체화면 모드를 해제했습니다.");
               }
             } catch (e) {
               showToast("전체화면 전환이 지원되지 않는 환경입니다.");
@@ -3203,6 +3334,7 @@
       }
 
       // Initial render
+      renderSoundUI();
       renderPrinterUI();
       renderKeypadDisplay();
       renderRecords();
