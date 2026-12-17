@@ -1,0 +1,2783 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="옷파는 수선집" />
+  <title>옷파는 수선집</title>
+  <style id="dynamicPageStyle">
+    @page {
+      size: 80mm auto;
+      margin: 0mm;
+    }
+  </style>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --primary-light: #eff6ff;
+      --green: #16a34a;
+      --green-dark: #15803d;
+      --green-bg: #f0fdf4;
+      --green-border: #86efac;
+      --orange: #ea580c;
+      --orange-bg: #fff7ed;
+      --orange-border: #fdba74;
+      --red: #dc2626;
+      --red-bg: #fef2f2;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 16px;
+      --shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+      overscroll-behavior-y: contain;
+    }
+
+    .app {
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      position: relative;
+    }
+
+    /* Header */
+    .header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.25);
+    }
+
+    .header-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .printer-btn {
+      border: 1.5px solid rgba(255, 255, 255, 0.55);
+      background: rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .printer-btn.on {
+      background: #16a34a;
+      border-color: #86efac;
+    }
+
+    .printer-btn.off {
+      background: rgba(15, 23, 42, 0.28);
+      border-color: rgba(255, 255, 255, 0.35);
+      color: #e2e8f0;
+    }
+
+    /* Tabs */
+    .tabs {
+      position: sticky;
+      top: 56px;
+      z-index: 25;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 13px 8px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .tab-btn.active {
+      color: var(--primary);
+      border-bottom-color: var(--primary);
+      background: #f8fafc;
+    }
+
+    .tab-count {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    /* Screens */
+    .screen {
+      display: none;
+      flex: 1;
+      padding: 14px;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Direct Printer Connection Bar */
+    .conn-bar {
+      background: #f8fafc;
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin: 10px 0 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .conn-bar.connected {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+    }
+
+    .conn-bar.warn {
+      background: var(--orange-bg);
+      border-color: var(--orange-border);
+    }
+
+    .conn-info {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .conn-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .conn-sub {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .conn-btns {
+      display: flex;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .conn-btn {
+      border: none;
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .conn-btn.ble {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    .conn-btn.usb {
+      background: #0f172a;
+      color: #fff;
+    }
+
+    .conn-btn.disconnect {
+      background: #fff;
+      color: var(--red);
+      border: 1px solid #fecaca;
+    }
+
+    /* Keypad Screen */
+    .display-card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 18px 14px 20px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+      text-align: center;
+    }
+
+    .today-badge-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .seq-pill {
+      background: var(--primary-light);
+      color: var(--primary);
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .phone-display {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: var(--text);
+      min-height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      word-break: break-all;
+    }
+
+    .phone-display.placeholder {
+      color: #94a3b8;
+      font-size: 22px;
+      font-weight: 600;
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .key-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      height: 66px;
+      font-size: 30px;
+      font-weight: 800;
+      color: var(--text);
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.06s ease, background 0.1s ease;
+    }
+
+    .key-btn:active {
+      transform: scale(0.96);
+      background: #e2e8f0;
+    }
+
+    .key-btn.fn {
+      font-size: 18px;
+      font-weight: 700;
+      background: #f8fafc;
+      color: #334155;
+    }
+
+    .key-btn.clear {
+      color: var(--red);
+      background: var(--red-bg);
+      border-color: #fecaca;
+    }
+
+    .save-btn {
+      width: 100%;
+      height: 62px;
+      border: none;
+      border-radius: 15px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 21px;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .save-btn:active {
+      transform: scale(0.98);
+      background: var(--primary-dark);
+    }
+
+    /* Records Screen */
+    .records-screen {
+      padding-bottom: 96px;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .filter-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      flex: 1;
+      min-width: 80px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: #334155;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: 10px;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .filter-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .small-btn {
+      flex: 1;
+      min-width: 100px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #1e293b;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 9px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .small-btn.orange {
+      background: var(--orange-bg);
+      color: var(--orange);
+      border-color: var(--orange-border);
+    }
+
+    .small-btn.csv {
+      background: #f8fafc;
+      color: #0f172a;
+    }
+
+    /* Date Selector Bar */
+    .date-selector-card {
+      background: #fff;
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .date-nav-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .date-nav-btn {
+      width: 40px;
+      height: 42px;
+      border: 1.5px solid var(--border);
+      background: #f8fafc;
+      color: #1e293b;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .date-nav-btn:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .date-nav-btn:active:not(:disabled) {
+      background: #e2e8f0;
+    }
+
+    .date-select {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+      border: 1.5px solid var(--primary);
+      background: var(--primary-light);
+      color: var(--primary-dark);
+      border-radius: 10px;
+      padding: 0 10px;
+      font-size: 15px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+    }
+
+    .date-quick-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1.15fr;
+      gap: 6px;
+    }
+
+    .date-quick-btn {
+      position: relative;
+      height: 36px;
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: #334155;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      overflow: hidden;
+    }
+
+    .date-quick-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .native-date-overlay {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+    }
+
+    .date-group {
+      margin-bottom: 16px;
+    }
+
+    .date-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      margin-bottom: 8px;
+      background: #e2e8f0;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: #1e293b;
+      cursor: pointer;
+    }
+
+    .date-header-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .today-tag {
+      background: var(--primary);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+
+    .date-header-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .date-count {
+      font-size: 12px;
+      font-weight: 800;
+      color: #475569;
+    }
+
+    .date-focus-btn {
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      color: var(--primary-dark);
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 7px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .record-card {
+      background: #fff;
+      border: 1.5px solid var(--orange-border);
+      border-left: 5px solid var(--orange);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: var(--shadow);
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .record-card.sent {
+      background: var(--green-bg);
+      border-color: var(--green-border);
+      border-left-color: var(--green);
+    }
+
+    .record-card.selected {
+      box-shadow: 0 0 0 2.5px var(--primary);
+    }
+
+    .card-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .card-left {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
+    }
+
+    .rec-checkbox {
+      width: 22px;
+      height: 22px;
+      margin-top: 2px;
+      accent-color: var(--primary);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .rec-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .rec-meta {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+
+    .rec-seq {
+      background: #e2e8f0;
+      color: #1e293b;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 6px;
+    }
+
+    .status-badge {
+      border: none;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .status-badge.unsent {
+      background: var(--orange-bg);
+      color: var(--orange);
+      border: 1px solid var(--orange-border);
+    }
+
+    .status-badge.sent {
+      background: #dcfce7;
+      color: var(--green-dark);
+      border: 1px solid var(--green-border);
+    }
+
+    .rec-time {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .rec-phone {
+      font-size: 23px;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: 0.3px;
+    }
+
+    .rec-memo {
+      margin-top: 4px;
+      font-size: 14px;
+      color: #334155;
+      background: rgba(255, 255, 255, 0.7);
+      border: 1px dashed #cbd5e1;
+      border-radius: 8px;
+      padding: 6px 8px;
+      word-break: break-word;
+    }
+
+    .card-top-right {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      border-radius: 9px;
+      width: 36px;
+      height: 36px;
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .icon-btn.del {
+      color: var(--red);
+      border-color: #fecaca;
+      background: var(--red-bg);
+    }
+
+    .card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1.6fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .act-link {
+      text-decoration: none;
+      border-radius: 10px;
+      padding: 11px 8px;
+      font-size: 15px;
+      font-weight: 800;
+      text-align: center;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+    }
+
+    .act-call {
+      background: #eff6ff;
+      color: var(--primary);
+      border: 1px solid #bfdbfe;
+    }
+
+    .act-sms {
+      background: var(--green);
+      color: #fff;
+      border: 1px solid var(--green);
+    }
+
+    .act-sms.sent-again {
+      background: #fff;
+      color: var(--green-dark);
+      border: 1.5px solid var(--green);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 46px 16px;
+      color: var(--muted);
+      font-size: 15px;
+      background: #fff;
+      border-radius: var(--radius);
+      border: 1px dashed #cbd5e1;
+    }
+
+    /* Bulk Floating Bar */
+    .bulk-bar {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: 12px;
+      width: calc(100% - 24px);
+      max-width: 536px;
+      background: #0f172a;
+      color: #fff;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      z-index: 40;
+    }
+
+    .bulk-bar.show {
+      display: flex;
+    }
+
+    .bulk-left {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .bulk-count {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .bulk-clear {
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      background: rgba(255, 255, 255, 0.12);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .bulk-sms-btn {
+      text-decoration: none;
+      background: #22c55e;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      padding: 10px 14px;
+      border-radius: 11px;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: #fff;
+      width: 100%;
+      max-width: 440px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .modal-title {
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      border: none;
+      background: #f1f5f9;
+      width: 34px;
+      height: 34px;
+      border-radius: 10px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+      gap: 10px;
+    }
+
+    .setting-label {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .setting-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    .toggle-btn {
+      border: none;
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .toggle-btn.on {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .toggle-btn.off {
+      background: #cbd5e1;
+      color: #334155;
+    }
+
+    .seg-group {
+      display: flex;
+      gap: 6px;
+    }
+
+    .seg-btn {
+      border: 1.5px solid var(--border);
+      background: #fff;
+      color: #334155;
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .preview-box {
+      margin-top: 14px;
+      background: #e2e8f0;
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .preview-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #334155;
+      margin-bottom: 8px;
+    }
+
+    #receiptPreviewCanvas {
+      max-width: 220px;
+      width: 100%;
+      height: auto;
+      background: #fff;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+      border-radius: 4px;
+    }
+
+    .test-print-btn {
+      width: 100%;
+      margin-top: 14px;
+      padding: 13px;
+      border: none;
+      border-radius: 12px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .print-guide {
+      margin-top: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.5;
+      background: #f8fafc;
+      border-radius: 10px;
+      padding: 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 86px;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.2s ease;
+      z-index: 80;
+      white-space: nowrap;
+      max-width: 92vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Print-only fallback area */
+    #printArea {
+      display: none;
+    }
+
+    @media print {
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        width: 100% !important;
+        height: auto !important;
+      }
+
+      .app,
+      .modal-backdrop,
+      .toast {
+        display: none !important;
+      }
+
+      #printArea {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        text-align: center;
+      }
+
+      #printReceiptImg {
+        display: block;
+        width: 100%;
+        height: auto;
+        margin: 0 auto;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-title">옷파는 수선집</div>
+      <div class="header-actions">
+        <button id="printerStatusBtn" class="printer-btn on" type="button">🖨️ 직결출력 ON</button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button id="tabKeypad" class="tab-btn active" type="button">⌨️ 번호 입력</button>
+      <button id="tabRecords" class="tab-btn" type="button">📋 날짜별 기록 <span id="totalCountBadge" class="tab-count">0</span></button>
+    </nav>
+
+    <!-- Screen 1: Keypad -->
+    <main id="screenKeypad" class="screen active">
+      <section class="display-card">
+        <div class="today-badge-row">
+          <span id="todayDateText"></span>
+          <span id="nextSeqBadge" class="seq-pill">No. 1</span>
+        </div>
+        <div id="phoneDisplay" class="phone-display">010</div>
+      </section>
+
+      <section class="keypad" aria-label="숫자 키패드">
+        <button class="key-btn" type="button" data-key="1">1</button>
+        <button class="key-btn" type="button" data-key="2">2</button>
+        <button class="key-btn" type="button" data-key="3">3</button>
+        <button class="key-btn" type="button" data-key="4">4</button>
+        <button class="key-btn" type="button" data-key="5">5</button>
+        <button class="key-btn" type="button" data-key="6">6</button>
+        <button class="key-btn" type="button" data-key="7">7</button>
+        <button class="key-btn" type="button" data-key="8">8</button>
+        <button class="key-btn" type="button" data-key="9">9</button>
+        <button class="key-btn fn clear" type="button" id="btnClear">초기화</button>
+        <button class="key-btn" type="button" data-key="0">0</button>
+        <button class="key-btn fn" type="button" id="btnBack">⌫ 지우기</button>
+      </section>
+
+      <button id="btnSave" class="save-btn" type="button">✓ 저장 및 바로 출력</button>
+    </main>
+
+    <!-- Screen 2: Records -->
+    <main id="screenRecords" class="screen records-screen">
+      <div class="toolbar">
+        <div class="filter-row">
+          <button class="filter-pill active" type="button" data-filter="all" id="filterAll">전체 (0)</button>
+          <button class="filter-pill" type="button" data-filter="unsent" id="filterUnsent">미발송 (0)</button>
+          <button class="filter-pill" type="button" data-filter="sent" id="filterSent">발송완료 (0)</button>
+        </div>
+        <div class="action-row">
+          <button id="btnSelectUnsent" class="small-btn orange" type="button">☑ 미발송만 선택</button>
+          <button id="btnExportCsv" class="small-btn csv" type="button">📥 CSV 내보내기</button>
+        </div>
+      </div>
+
+      <section class="date-selector-card" aria-label="날짜별 보기 선택">
+        <div class="date-nav-row">
+          <button id="btnPrevDate" class="date-nav-btn" type="button" title="이전 날짜">◀</button>
+          <select id="dateFilterSelect" class="date-select" aria-label="날짜 선택">
+            <option value="all">전체 날짜 보기</option>
+          </select>
+          <button id="btnNextDate" class="date-nav-btn" type="button" title="다음 날짜">▶</button>
+        </div>
+        <div class="date-quick-row">
+          <button id="btnDateAll" class="date-quick-btn active" type="button">전체 날짜</button>
+          <button id="btnDateToday" class="date-quick-btn" type="button">오늘만 보기</button>
+          <label class="date-quick-btn" id="btnDateCalendarLabel">
+            <span>달력에서 선택</span>
+            <input id="nativeDatePicker" class="native-date-overlay" type="date" aria-label="달력에서 날짜 선택" />
+          </label>
+        </div>
+      </section>
+
+      <div id="recordsContainer"></div>
+    </main>
+
+    <!-- Floating Bulk SMS Bar (Samsung Messages ';' automatic) -->
+    <div id="bulkBar" class="bulk-bar">
+      <div class="bulk-left">
+        <span id="bulkCountText" class="bulk-count">0명 선택</span>
+        <button id="btnBulkClear" class="bulk-clear" type="button">선택 해제</button>
+      </div>
+      <a id="bulkSmsLink" class="bulk-sms-btn" href="#">💬 단체 문자 보내기</a>
+    </div>
+  </div>
+
+  <!-- Printer Modal -->
+  <div id="printerModal" class="modal-backdrop">
+    <div class="modal">
+      <div class="modal-head">
+        <div class="modal-title">🖨️ 수선 영수증 출력 설정</div>
+        <button id="closePrinterModal" class="modal-close" type="button">✕</button>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">저장 시 자동 출력</div>
+          <div class="setting-sub">저장 버튼을 누르면 즉시 인쇄 실행</div>
+        </div>
+        <button id="toggleAutoPrint" class="toggle-btn on" type="button">ON</button>
+      </div>
+
+      <div class="setting-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+        <div>
+          <div class="setting-label">출력 방식</div>
+          <div class="setting-sub">HTTPS 주소에서 크롬 직결 시 무료·무팝업 1터치 출력</div>
+        </div>
+        <div class="seg-group" style="width: 100%; flex-wrap: wrap;">
+          <button id="modeDirectBtn" class="seg-btn active" type="button">크롬 직결(무료 1터치)</button>
+          <button id="modeRawbtBtn" class="seg-btn" type="button">RawBT 기본</button>
+          <button id="modeSystemBtn" class="seg-btn" type="button">표준 인쇄창</button>
+        </div>
+      </div>
+
+      <section id="directConnBar" class="conn-bar">
+        <div class="conn-info">
+          <div id="connTitle" class="conn-title">⚪ 프린터 미연결 (크롬 직결)</div>
+          <div id="connSub" class="conn-sub">BLE 무선 또는 USB 유선 버튼을 1번 눌러 연결하세요</div>
+        </div>
+        <div class="conn-btns">
+          <button id="btnConnectBle" class="conn-btn ble" type="button">📶 BLE 연결</button>
+          <button id="btnConnectUsb" class="conn-btn usb" type="button">🔌 USB 연결</button>
+          <button id="btnDisconnectDirect" class="conn-btn disconnect" type="button" style="display:none;">해제</button>
+        </div>
+      </section>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">BLE 전송 속도 (무선용)</div>
+          <div class="setting-sub">무선 인쇄가 깨지거나 끊기면 안전 모드 선택</div>
+        </div>
+        <div class="seg-group">
+          <button id="bleFastBtn" class="seg-btn active" type="button">보통(100B)</button>
+          <button id="bleSafeBtn" class="seg-btn" type="button">안전(20B)</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">용지 폭</div>
+          <div class="setting-sub">79×80mm 용지는 80mm 선택</div>
+        </div>
+        <div class="seg-group">
+          <button id="width58Btn" class="seg-btn" type="button">58mm</button>
+          <button id="width80Btn" class="seg-btn active" type="button">80mm</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">출력 후 자동 컷팅</div>
+          <div class="setting-sub">인쇄 완료 직후 용지 절단 명령 전송</div>
+        </div>
+        <button id="toggleAutoCut" class="toggle-btn on" type="button">ON</button>
+      </div>
+
+      <div class="setting-row" style="flex-direction: column; align-items: flex-start; gap: 8px;">
+        <div>
+          <div class="setting-label">세우테크 컷팅 명령 선택</div>
+          <div class="setting-sub">절단이 안 되면 순서대로 바꿔서 테스트 인쇄해 보세요</div>
+        </div>
+        <div class="seg-group" style="width: 100%; flex-wrap: wrap;">
+          <button id="cutGsv1Btn" class="seg-btn active" type="button">부분컷1 (GS V 1)</button>
+          <button id="cutGsv66Btn" class="seg-btn" type="button">부분컷2 (GS V 66)</button>
+          <button id="cutEsciBtn" class="seg-btn" type="button">전체컷 (ESC i)</button>
+          <button id="cutEscmBtn" class="seg-btn" type="button">부분컷3 (ESC m)</button>
+        </div>
+      </div>
+
+      <div class="setting-row">
+        <div>
+          <div class="setting-label">영수증 길이 (수선내용 칸)</div>
+          <div class="setting-sub">원하는 세로 길이 선택</div>
+        </div>
+        <div class="seg-group">
+          <button id="lenShortBtn" class="seg-btn" type="button">보통</button>
+          <button id="lenMidBtn" class="seg-btn active" type="button">길게(기본)</button>
+          <button id="lenLongBtn" class="seg-btn" type="button">매우 길게</button>
+        </div>
+      </div>
+
+      <div class="preview-box">
+        <div class="preview-label">수선 영수증 미리보기</div>
+        <canvas id="receiptPreviewCanvas"></canvas>
+      </div>
+
+      <button id="btnTestPrint" class="test-print-btn" type="button">🖨️ 설정창 없이 테스트 바로 출력</button>
+      <div class="print-guide">
+        <b>HTTPS 크롬 직결 안내:</b> 무료 HTTPS 주소로 연 뒤 <b>크롬(Chrome)</b>에서 위 설정창의 <b>📶 BLE 연결</b>(무선) 또는 <b>🔌 USB 연결</b>(OTG 유선)을 한 번만 눌러두면, 이후 <b>저장 및 바로 출력</b> 1번 터치만으로 팝업 없이 즉시 인쇄·컷팅됩니다. (저장된 고객 번호는 서버가 아닌 이 기기에만 보관됩니다.)
+      </div>
+    </div>
+  </div>
+
+  <!-- Dedicated Print Fallback Container -->
+  <div id="printArea">
+    <img id="printReceiptImg" alt="수선 영수증 출력" />
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "phone_date_logger_records_v3";
+      const INIT_FLAG_KEY = "phone_date_logger_init_v3";
+      const PRINTER_KEY = "phone_date_logger_printer_v12";
+
+      let rawDigits = "010";
+      let currentTab = "keypad";
+      let currentFilter = "all";
+      let selectedDate = "all"; // "all" or "YYYY-MM-DD"
+      let selectedIds = new Set();
+
+      // Direct Chrome WebBluetooth / WebUSB state
+      let directState = {
+        type: null, // "ble" | "usb" | null
+        name: "",
+        bleDevice: null,
+        bleServer: null,
+        bleChar: null,
+        usbDevice: null,
+        usbInterface: null,
+        usbEndpointOut: null,
+        isPrinting: false
+      };
+
+      const BLE_SERVICE_UUIDS = [
+        "000018f0-0000-1000-8000-00805f9b34fb",
+        "49535343-fe7d-4ae5-8fa9-9fafd205e455",
+        "e7810a71-73ae-499d-8c15-faa9aef0c3f2",
+        "0000ff00-0000-1000-8000-00805f9b34fb",
+        "0000ffe0-0000-1000-8000-00805f9b34fb",
+        "0000ae30-0000-1000-8000-00805f9b34fb",
+        "0000af30-0000-1000-8000-00805f9b34fb",
+        "6e400001-b5a3-f393-e0a9-e50e24dcca9e",
+        "bef8d6c9-9c21-4c9e-b632-bd58c1009f9f"
+      ];
+
+      let printerConfig = loadPrinterConfig();
+      let records = loadRecords();
+
+      // DOM elements
+      const elTodayDateText = document.getElementById("todayDateText");
+      const elNextSeqBadge = document.getElementById("nextSeqBadge");
+      const elPhoneDisplay = document.getElementById("phoneDisplay");
+      const elBtnSave = document.getElementById("btnSave");
+      const elTabKeypad = document.getElementById("tabKeypad");
+      const elTabRecords = document.getElementById("tabRecords");
+      const elScreenKeypad = document.getElementById("screenKeypad");
+      const elScreenRecords = document.getElementById("screenRecords");
+      const elTotalCountBadge = document.getElementById("totalCountBadge");
+      const elRecordsContainer = document.getElementById("recordsContainer");
+      const elFilterAll = document.getElementById("filterAll");
+      const elFilterUnsent = document.getElementById("filterUnsent");
+      const elFilterSent = document.getElementById("filterSent");
+      const elDateFilterSelect = document.getElementById("dateFilterSelect");
+      const elBtnPrevDate = document.getElementById("btnPrevDate");
+      const elBtnNextDate = document.getElementById("btnNextDate");
+      const elBtnDateAll = document.getElementById("btnDateAll");
+      const elBtnDateToday = document.getElementById("btnDateToday");
+      const elNativeDatePicker = document.getElementById("nativeDatePicker");
+      const elBulkBar = document.getElementById("bulkBar");
+      const elBulkCountText = document.getElementById("bulkCountText");
+      const elBulkSmsLink = document.getElementById("bulkSmsLink");
+      const elPrinterStatusBtn = document.getElementById("printerStatusBtn");
+      const elPrinterModal = document.getElementById("printerModal");
+      const elToggleAutoPrint = document.getElementById("toggleAutoPrint");
+      const elDirectConnBar = document.getElementById("directConnBar");
+      const elConnTitle = document.getElementById("connTitle");
+      const elConnSub = document.getElementById("connSub");
+      const elBtnConnectBle = document.getElementById("btnConnectBle");
+      const elBtnConnectUsb = document.getElementById("btnConnectUsb");
+      const elBtnDisconnectDirect = document.getElementById("btnDisconnectDirect");
+      const elModeDirectBtn = document.getElementById("modeDirectBtn");
+      const elModeRawbtBtn = document.getElementById("modeRawbtBtn");
+      const elModeSystemBtn = document.getElementById("modeSystemBtn");
+      const elBleFastBtn = document.getElementById("bleFastBtn");
+      const elBleSafeBtn = document.getElementById("bleSafeBtn");
+      const elWidth58Btn = document.getElementById("width58Btn");
+      const elWidth80Btn = document.getElementById("width80Btn");
+      const elToggleAutoCut = document.getElementById("toggleAutoCut");
+      const elCutGsv1Btn = document.getElementById("cutGsv1Btn");
+      const elCutGsv66Btn = document.getElementById("cutGsv66Btn");
+      const elCutEsciBtn = document.getElementById("cutEsciBtn");
+      const elCutEscmBtn = document.getElementById("cutEscmBtn");
+      const elLenShortBtn = document.getElementById("lenShortBtn");
+      const elLenMidBtn = document.getElementById("lenMidBtn");
+      const elLenLongBtn = document.getElementById("lenLongBtn");
+      const elPreviewCanvas = document.getElementById("receiptPreviewCanvas");
+      const elPrintReceiptImg = document.getElementById("printReceiptImg");
+      const elDynamicPageStyle = document.getElementById("dynamicPageStyle");
+      const elToast = document.getElementById("toast");
+
+      let toastTimer = null;
+      function showToast(msg) {
+        elToast.textContent = msg;
+        elToast.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => elToast.classList.remove("show"), 2300);
+      }
+
+      function isInIframe() {
+        try {
+          return window.self !== window.top;
+        } catch (e) {
+          return true;
+        }
+      }
+
+      function getTodayStr(dateObj = new Date()) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+        const d = String(dateObj.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      function getTimeStr(dateObj = new Date()) {
+        const hh = String(dateObj.getHours()).padStart(2, "0");
+        const mm = String(dateObj.getMinutes()).padStart(2, "0");
+        return `${hh}:${mm}`;
+      }
+
+      function formatDateKorean(dateStr) {
+        const parts = String(dateStr || "").split("-");
+        if (parts.length === 3) {
+          return `${parts[0]}년 ${Number(parts[1])}월 ${Number(parts[2])}일`;
+        }
+        return dateStr;
+      }
+
+      function formatDateWithWeekday(dateStr) {
+        const parts = String(dateStr || "").split("-");
+        if (parts.length !== 3) return dateStr;
+        const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        if (isNaN(dt.getTime())) return dateStr;
+        const days = ["일", "월", "화", "수", "목", "금", "토"];
+        return `${dateStr} (${days[dt.getDay()]})`;
+      }
+
+      function getRecordedDatesDesc() {
+        const dateSet = new Set();
+        records.forEach((r) => {
+          if (r.date) dateSet.add(r.date);
+        });
+        return Array.from(dateSet).sort((a, b) => (a < b ? 1 : -1));
+      }
+
+      function setSelectedDate(dateVal) {
+        selectedDate = dateVal || "all";
+        selectedIds.clear();
+        renderRecords();
+      }
+
+      function renderDateSelector() {
+        const today = getTodayStr();
+        const recordedDates = getRecordedDatesDesc();
+        const countsByDate = {};
+        records.forEach((r) => {
+          countsByDate[r.date] = (countsByDate[r.date] || 0) + 1;
+        });
+
+        // Build select options
+        elDateFilterSelect.innerHTML = "";
+        const optAll = document.createElement("option");
+        optAll.value = "all";
+        optAll.textContent = `전체 날짜 보기 (${records.length}건)`;
+        elDateFilterSelect.appendChild(optAll);
+
+        const datesToShow = [...recordedDates];
+        if (selectedDate !== "all" && !datesToShow.includes(selectedDate)) {
+          datesToShow.unshift(selectedDate);
+          datesToShow.sort((a, b) => (a < b ? 1 : -1));
+        }
+
+        datesToShow.forEach((d) => {
+          const opt = document.createElement("option");
+          opt.value = d;
+          const cnt = countsByDate[d] || 0;
+          const todayMark = d === today ? " · 오늘" : "";
+          opt.textContent = `${formatDateWithWeekday(d)}${todayMark} (${cnt}건)`;
+          elDateFilterSelect.appendChild(opt);
+        });
+
+        elDateFilterSelect.value = selectedDate;
+
+        // Quick buttons active states
+        elBtnDateAll.classList.toggle("active", selectedDate === "all");
+        elBtnDateToday.classList.toggle("active", selectedDate === today);
+        elNativeDatePicker.value = selectedDate === "all" ? today : selectedDate;
+
+        // Prev (older) / Next (newer) arrows
+        if (recordedDates.length === 0) {
+          elBtnPrevDate.disabled = true;
+          elBtnNextDate.disabled = true;
+        } else if (selectedDate === "all") {
+          elBtnPrevDate.disabled = false;
+          elBtnNextDate.disabled = true;
+        } else {
+          const idx = recordedDates.indexOf(selectedDate);
+          if (idx === -1) {
+            elBtnPrevDate.disabled = !recordedDates.some((d) => d < selectedDate);
+            elBtnNextDate.disabled = !recordedDates.some((d) => d > selectedDate);
+          } else {
+            elBtnPrevDate.disabled = idx >= recordedDates.length - 1;
+            elBtnNextDate.disabled = idx <= 0;
+          }
+        }
+      }
+
+      function formatPhone(digits) {
+        const d = (digits || "").replace(/\D/g, "");
+        if (!d) return "";
+        if (d.startsWith("02")) {
+          if (d.length <= 2) return d;
+          if (d.length <= 5) return `${d.slice(0, 2)}-${d.slice(2)}`;
+          if (d.length <= 9) return `${d.slice(0, 2)}-${d.slice(2, 5)}-${d.slice(5)}`;
+          return `${d.slice(0, 2)}-${d.slice(2, 6)}-${d.slice(6, 10)}`;
+        }
+        if (d.length <= 3) return d;
+        if (d.length <= 7) return `${d.slice(0, 3)}-${d.slice(3)}`;
+        if (d.length <= 10) return `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`;
+        return `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7, 11)}`;
+      }
+
+      function loadPrinterConfig() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(PRINTER_KEY) || "null");
+          if (saved) {
+            return {
+              autoPrint: Boolean(saved.autoPrint),
+              printMode: ["direct", "rawbt", "system"].includes(saved.printMode) ? saved.printMode : "direct",
+              bleSpeed: saved.bleSpeed === "safe" ? "safe" : "fast",
+              paperWidth: saved.paperWidth === 58 ? 58 : 80,
+              autoCut: saved.autoCut !== false,
+              cutMode: ["gsv1", "gsv66", "esci", "escm"].includes(saved.cutMode) ? saved.cutMode : "gsv1",
+              lengthMode: ["short", "mid", "long"].includes(saved.lengthMode) ? saved.lengthMode : "mid"
+            };
+          }
+        } catch (e) {}
+        return { autoPrint: true, printMode: "direct", bleSpeed: "fast", paperWidth: 80, autoCut: true, cutMode: "gsv1", lengthMode: "mid" };
+      }
+
+      function savePrinterConfig() {
+        try {
+          localStorage.setItem(PRINTER_KEY, JSON.stringify(printerConfig));
+        } catch (e) {}
+      }
+
+      function applyPrintLayout() {
+        const w = printerConfig.paperWidth === 58 ? "58mm" : "80mm";
+        elDynamicPageStyle.textContent = `@page { size: ${w} auto; margin: 0mm; }`;
+        elPrintReceiptImg.style.width = "100%";
+      }
+
+      function loadRecords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+          if (!localStorage.getItem(INIT_FLAG_KEY)) {
+            const today = getTodayStr();
+            const samples = [
+              {
+                id: "sample_2",
+                date: today,
+                time: "10:15",
+                seq: 2,
+                phone: "010-5678-1234",
+                rawPhone: "01056781234",
+                memo: "",
+                sent: false,
+                sentAt: ""
+              },
+              {
+                id: "sample_1",
+                date: today,
+                time: "09:40",
+                seq: 1,
+                phone: "010-1234-5678",
+                rawPhone: "01012345678",
+                memo: "",
+                sent: true,
+                sentAt: "09:42"
+              }
+            ];
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(samples));
+            localStorage.setItem(INIT_FLAG_KEY, "1");
+            return samples;
+          }
+        } catch (e) {}
+        return [];
+      }
+
+      function saveRecords() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+          localStorage.setItem(INIT_FLAG_KEY, "1");
+        } catch (e) {}
+      }
+
+      function getNextSeqForDate(dateStr) {
+        const maxSeq = records
+          .filter((r) => r.date === dateStr)
+          .reduce((max, r) => Math.max(max, Number(r.seq) || 0), 0);
+        return maxSeq + 1;
+      }
+
+      function renderKeypadDisplay() {
+        const today = getTodayStr();
+        elTodayDateText.textContent = `오늘 ${today}`;
+        elNextSeqBadge.textContent = `No. ${getNextSeqForDate(today)}`;
+
+        if (!rawDigits) {
+          elPhoneDisplay.textContent = "전화번호 입력";
+          elPhoneDisplay.classList.add("placeholder");
+        } else {
+          elPhoneDisplay.textContent = formatPhone(rawDigits);
+          elPhoneDisplay.classList.remove("placeholder");
+        }
+      }
+
+      function updateHeaderPrinterBadge() {
+        if (!printerConfig.autoPrint) {
+          elPrinterStatusBtn.textContent = "🖨️ 출력 OFF";
+          elPrinterStatusBtn.className = "printer-btn off";
+          return;
+        }
+        elPrinterStatusBtn.className = "printer-btn on";
+        if (printerConfig.printMode === "direct") {
+          const isUsbConnected = directState.type === "usb" && directState.usbDevice && directState.usbDevice.opened;
+          const isBleConnected = directState.type === "ble" && directState.bleDevice && directState.bleDevice.gatt && directState.bleDevice.gatt.connected && directState.bleChar;
+          if (isUsbConnected) {
+            elPrinterStatusBtn.textContent = "🟢 USB 연결됨";
+          } else if (isBleConnected) {
+            elPrinterStatusBtn.textContent = "🟢 BLE 연결됨";
+          } else {
+            elPrinterStatusBtn.textContent = "🖨️ 직결출력 ON";
+          }
+        } else if (printerConfig.printMode === "rawbt") {
+          elPrinterStatusBtn.textContent = "🖨️ RawBT ON";
+        } else {
+          elPrinterStatusBtn.textContent = "🖨️ 인쇄창 ON";
+        }
+      }
+
+      function renderDirectConnBar() {
+        const showBar = printerConfig.printMode === "direct";
+        elDirectConnBar.style.display = showBar ? "flex" : "none";
+        updateHeaderPrinterBadge();
+        if (!showBar) return;
+
+        const isSecure = window.isSecureContext;
+        if (directState.type === "usb" && directState.usbDevice && directState.usbDevice.opened) {
+          elDirectConnBar.className = "conn-bar connected";
+          elConnTitle.textContent = `🟢 USB 연결됨 (${directState.name})`;
+          elConnSub.textContent = "저장 버튼 1번 터치로 확인창 없이 즉시 출력됩니다";
+          elBtnConnectBle.style.display = "none";
+          elBtnConnectUsb.style.display = "none";
+          elBtnDisconnectDirect.style.display = "inline-block";
+          return;
+        }
+
+        if (directState.type === "ble" && directState.bleDevice && directState.bleDevice.gatt && directState.bleDevice.gatt.connected && directState.bleChar) {
+          elDirectConnBar.className = "conn-bar connected";
+          elConnTitle.textContent = `🟢 BLE 무선 연결됨 (${directState.name})`;
+          elConnSub.textContent = "저장 버튼 1번 터치로 확인창 없이 즉시 출력됩니다";
+          elBtnConnectBle.style.display = "none";
+          elBtnConnectUsb.style.display = "none";
+          elBtnDisconnectDirect.style.display = "inline-block";
+          return;
+        }
+
+        elBtnConnectBle.style.display = "inline-block";
+        elBtnConnectUsb.style.display = "inline-block";
+        elBtnDisconnectDirect.style.display = "none";
+
+        if (!isSecure) {
+          elDirectConnBar.className = "conn-bar warn";
+          elConnTitle.textContent = "⚠️ HTTPS 주소가 필요합니다";
+          elConnSub.textContent = "현재 로컬 파일로 열려 직결이 차단됩니다. HTTPS 주소로 열어주세요.";
+        } else {
+          elDirectConnBar.className = "conn-bar";
+          elConnTitle.textContent = "⚪ 프린터 미연결 (크롬 직결)";
+          elConnSub.textContent = "BLE 무선 또는 USB 유선 버튼을 1번 눌러 연결하세요";
+        }
+      }
+
+      function renderPrinterUI() {
+        updateHeaderPrinterBadge();
+        if (printerConfig.autoPrint) {
+          elToggleAutoPrint.textContent = "ON";
+          elToggleAutoPrint.className = "toggle-btn on";
+          elBtnSave.textContent =
+            printerConfig.printMode === "system" ? "✓ 저장하기" : "✓ 저장 및 바로 출력";
+        } else {
+          elToggleAutoPrint.textContent = "OFF";
+          elToggleAutoPrint.className = "toggle-btn off";
+          elBtnSave.textContent = "✓ 저장하기";
+        }
+
+        elModeDirectBtn.classList.toggle("active", printerConfig.printMode === "direct");
+        elModeRawbtBtn.classList.toggle("active", printerConfig.printMode === "rawbt");
+        elModeSystemBtn.classList.toggle("active", printerConfig.printMode === "system");
+
+        elBleFastBtn.classList.toggle("active", printerConfig.bleSpeed === "fast");
+        elBleSafeBtn.classList.toggle("active", printerConfig.bleSpeed === "safe");
+        renderDirectConnBar();
+
+        elWidth58Btn.classList.toggle("active", printerConfig.paperWidth === 58);
+        elWidth80Btn.classList.toggle("active", printerConfig.paperWidth === 80);
+
+        elToggleAutoCut.textContent = printerConfig.autoCut ? "ON" : "OFF";
+        elToggleAutoCut.className = printerConfig.autoCut ? "toggle-btn on" : "toggle-btn off";
+
+        elCutGsv1Btn.classList.toggle("active", printerConfig.cutMode === "gsv1");
+        elCutGsv66Btn.classList.toggle("active", printerConfig.cutMode === "gsv66");
+        elCutEsciBtn.classList.toggle("active", printerConfig.cutMode === "esci");
+        elCutEscmBtn.classList.toggle("active", printerConfig.cutMode === "escm");
+
+        elLenShortBtn.classList.toggle("active", printerConfig.lengthMode === "short");
+        elLenMidBtn.classList.toggle("active", printerConfig.lengthMode === "mid");
+        elLenLongBtn.classList.toggle("active", printerConfig.lengthMode === "long");
+
+        applyPrintLayout();
+      }
+
+      function drawReceiptCanvas(record, canvas) {
+        const is58 = printerConfig.paperWidth === 58;
+        const width = is58 ? 384 : 576;
+        const scale = is58 ? 384 / 576 : 1;
+        const baseHeight =
+          printerConfig.lengthMode === "short"
+            ? 1060
+            : printerConfig.lengthMode === "long"
+            ? 1500
+            : 1280;
+        const height = Math.round(baseHeight * scale);
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+
+        const pad = Math.round(10 * scale);
+        const innerW = width - pad * 2;
+        const col1W = Math.round(184 * scale);
+        const col2X = pad + col1W;
+        const col2W = innerW - col1W;
+
+        ctx.strokeStyle = "#000000";
+        ctx.fillStyle = "#000000";
+
+        // 1. Title: 수선 영수증
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `900 ${Math.round(66 * scale)}px sans-serif`;
+        ctx.fillText("수선 영수증", width / 2, Math.round(56 * scale));
+
+        // 2. Right-aligned No. _______
+        const noY = Math.round(136 * scale);
+        const lineStartX = width - pad - Math.round(200 * scale);
+        const lineEndX = width - pad;
+
+        ctx.textAlign = "right";
+        ctx.textBaseline = "bottom";
+        ctx.font = `800 ${Math.round(36 * scale)}px sans-serif`;
+        ctx.fillText("No.", lineStartX - Math.round(10 * scale), noY + 2);
+
+        ctx.lineWidth = Math.max(2, Math.round(3 * scale));
+        ctx.beginPath();
+        ctx.moveTo(lineStartX, noY);
+        ctx.lineTo(lineEndX, noY);
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        ctx.font = `900 ${Math.round(40 * scale)}px sans-serif`;
+        ctx.fillText(String(record.seq || ""), (lineStartX + lineEndX) / 2, noY - Math.round(4 * scale));
+
+        // 3. Main Table
+        const tableTop = Math.round(156 * scale);
+        const tableBottom = height - Math.round(12 * scale);
+        const rowH1 = Math.round(84 * scale); // 접수일자
+        const rowH2 = Math.round(84 * scale); // 완료일자
+        const rowH3 = Math.round(98 * scale); // 핸드폰번호
+        const rowH4 = Math.round(84 * scale); // 수선요금
+
+        const y1 = tableTop + rowH1;
+        const y2 = y1 + rowH2;
+        const y3 = y2 + rowH3;
+        const y4 = y3 + rowH4;
+
+        // Outer table border
+        ctx.lineWidth = Math.max(2.5, Math.round(3.5 * scale));
+        ctx.strokeRect(pad, tableTop, innerW, tableBottom - tableTop);
+
+        // Vertical divider
+        ctx.lineWidth = Math.max(2, Math.round(2.5 * scale));
+        ctx.beginPath();
+        ctx.moveTo(col2X, tableTop);
+        ctx.lineTo(col2X, tableBottom);
+        ctx.stroke();
+
+        // Horizontal dividers
+        [y1, y2, y3, y4].forEach((y) => {
+          ctx.beginPath();
+          ctx.moveTo(pad, y);
+          ctx.lineTo(width - pad, y);
+          ctx.stroke();
+        });
+
+        // Left column labels
+        const labelCenterX = pad + col1W / 2;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.font = `800 ${Math.round(33 * scale)}px sans-serif`;
+
+        ctx.fillText("접수일자", labelCenterX, tableTop + rowH1 / 2);
+        ctx.fillText("완료일자", labelCenterX, y1 + rowH2 / 2);
+        ctx.fillText("핸드폰번호", labelCenterX, y2 + rowH3 / 2);
+        ctx.fillText("수선요금", labelCenterX, y3 + rowH4 / 2);
+        ctx.fillText("수선내용", labelCenterX, y4 + (tableBottom - y4) / 2);
+
+        // Right column contents
+        // Row 1: 접수일자 (날짜 + 시간 자동 입력)
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.font = `800 ${Math.round(35 * scale)}px sans-serif`;
+        const receiptDateTime = `${formatDateKorean(record.date)} ${record.time}`;
+        ctx.fillText(receiptDateTime, col2X + Math.round(14 * scale), tableTop + rowH1 / 2, col2W - Math.round(24 * scale));
+
+        // Row 2: 완료일자 (수기 입력용 넓은 간격)
+        ctx.font = `800 ${Math.round(35 * scale)}px sans-serif`;
+        const compY = y1 + rowH2 / 2;
+        ctx.fillText("20", col2X + Math.round(14 * scale), compY);
+        ctx.fillText("년", col2X + Math.round(118 * scale), compY);
+        ctx.fillText("월", col2X + Math.round(224 * scale), compY);
+        ctx.fillText("일", col2X + Math.round(324 * scale), compY);
+
+        // Row 3: 핸드폰번호 (자동 입력, 크고 굵게)
+        ctx.font = `900 ${Math.round(56 * scale)}px sans-serif`;
+        ctx.fillText(record.phone, col2X + Math.round(14 * scale), y2 + rowH3 / 2, col2W - Math.round(24 * scale));
+
+        // Row 5: 수선내용
+        const memoText = (record.memo || "").trim();
+        if (memoText) {
+          ctx.textBaseline = "top";
+          ctx.font = `700 ${Math.round(36 * scale)}px sans-serif`;
+          wrapText(
+            ctx,
+            memoText,
+            col2X + Math.round(16 * scale),
+            y4 + Math.round(18 * scale),
+            col2W - Math.round(32 * scale),
+            Math.round(48 * scale),
+            12
+          );
+        }
+      }
+
+      function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+        const chars = Array.from(text);
+        let line = "";
+        let lineCount = 0;
+
+        for (let i = 0; i < chars.length; i++) {
+          const testLine = line + chars[i];
+          if (ctx.measureText(testLine).width > maxWidth && line.length > 0) {
+            ctx.fillText(line, x, y + lineCount * lineHeight);
+            line = chars[i];
+            lineCount++;
+            if (lineCount >= maxLines - 1) {
+              break;
+            }
+          } else {
+            line = testLine;
+          }
+        }
+        if (line && lineCount < maxLines) {
+          ctx.fillText(line, x, y + lineCount * lineHeight);
+        }
+      }
+
+      function canvasToEscPosBytes(canvas, autoCut, cutMode) {
+        const width = canvas.width;
+        const height = canvas.height;
+        const ctx = canvas.getContext("2d");
+        const imgData = ctx.getImageData(0, 0, width, height).data;
+
+        const widthBytes = Math.ceil(width / 8);
+        const rasterSize = widthBytes * height;
+        // ESC @ (init) + GS v 0 m=0 (raster bit image)
+        const header = [
+          0x1b, 0x40,
+          0x1d, 0x76, 0x30, 0x00,
+          widthBytes & 0xff, (widthBytes >> 8) & 0xff,
+          height & 0xff, (height >> 8) & 0xff
+        ];
+        // Flush raster buffer with LF (0x0A) + feed 5 lines (ESC d 5)
+        let footer = [0x0a, 0x1b, 0x64, 0x05];
+        if (autoCut) {
+          if (cutMode === "gsv66") {
+            // LF + Feed 4 lines + GS V 66 16 (feed to cutter position & partial cut)
+            footer = [0x0a, 0x1b, 0x64, 0x04, 0x1d, 0x56, 0x42, 0x10];
+          } else if (cutMode === "esci") {
+            // LF + Feed 5 lines + ESC i (Full cut)
+            footer = [0x0a, 0x1b, 0x64, 0x05, 0x1b, 0x69];
+          } else if (cutMode === "escm") {
+            // LF + Feed 5 lines + ESC m (Partial cut)
+            footer = [0x0a, 0x1b, 0x64, 0x05, 0x1b, 0x6d];
+          } else {
+            // Default: LF + Feed 5 lines + GS V 1 (Standard ESC/POS partial cut)
+            footer = [0x0a, 0x1b, 0x64, 0x05, 0x1d, 0x56, 0x01];
+          }
+        }
+
+        const bytes = new Uint8Array(header.length + rasterSize + footer.length);
+        bytes.set(header, 0);
+
+        let offset = header.length;
+        for (let y = 0; y < height; y++) {
+          for (let xb = 0; xb < widthBytes; xb++) {
+            let b = 0;
+            for (let bit = 0; bit < 8; bit++) {
+              const x = xb * 8 + bit;
+              if (x < width) {
+                const idx = (y * width + x) * 4;
+                const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+                if (lum < 170) {
+                  b |= 0x80 >> bit;
+                }
+              }
+            }
+            bytes[offset++] = b;
+          }
+        }
+        bytes.set(footer, offset);
+        return bytes;
+      }
+
+      function canvasToEscPosBase64(canvas, autoCut, cutMode) {
+        const bytes = canvasToEscPosBytes(canvas, autoCut, cutMode);
+        let binary = "";
+        const chunkSize = 0x8000;
+        for (let i = 0; i < bytes.length; i += chunkSize) {
+          binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+        }
+        return btoa(binary);
+      }
+
+      function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      async function disconnectDirectPrinter(silent = false) {
+        try {
+          if (directState.bleDevice && directState.bleDevice.gatt && directState.bleDevice.gatt.connected) {
+            directState.bleDevice.gatt.disconnect();
+          }
+        } catch (e) {}
+        try {
+          if (directState.usbDevice && directState.usbDevice.opened) {
+            if (directState.usbInterface !== null) {
+              try { await directState.usbDevice.releaseInterface(directState.usbInterface); } catch (e) {}
+            }
+            await directState.usbDevice.close();
+          }
+        } catch (e) {}
+
+        directState.type = null;
+        directState.name = "";
+        directState.bleDevice = null;
+        directState.bleServer = null;
+        directState.bleChar = null;
+        directState.usbDevice = null;
+        directState.usbInterface = null;
+        directState.usbEndpointOut = null;
+        renderDirectConnBar();
+        if (!silent) showToast("프린터 연결을 해제했습니다.");
+      }
+
+      async function openUsbDevice(device) {
+        await device.open();
+        if (device.configuration === null) {
+          await device.selectConfiguration(1);
+        }
+
+        let targetInterface = null;
+        let targetAlt = null;
+        let targetEndpoint = null;
+
+        // First look for Printer class (0x07), then any interface with bulk OUT endpoint
+        for (const pass of [0, 1]) {
+          for (const iface of device.configuration.interfaces) {
+            for (const alt of iface.alternates) {
+              if (pass === 0 && alt.interfaceClass !== 7) continue;
+              const outEp = alt.endpoints.find((ep) => ep.direction === "out" && ep.type === "bulk")
+                || alt.endpoints.find((ep) => ep.direction === "out");
+              if (outEp) {
+                targetInterface = iface.interfaceNumber;
+                targetAlt = alt.alternateSetting;
+                targetEndpoint = outEp.endpointNumber;
+                break;
+              }
+            }
+            if (targetEndpoint !== null) break;
+          }
+          if (targetEndpoint !== null) break;
+        }
+
+        if (targetEndpoint === null) {
+          await device.close();
+          throw new Error("USB 프린터 출력 포트를 찾지 못했습니다.");
+        }
+
+        await device.claimInterface(targetInterface);
+        if (targetAlt !== null && targetAlt !== 0) {
+          try { await device.selectAlternateInterface(targetInterface, targetAlt); } catch (e) {}
+        }
+
+        directState.type = "usb";
+        directState.name = device.productName || device.manufacturerName || "세우테크 USB 프린터";
+        directState.usbDevice = device;
+        directState.usbInterface = targetInterface;
+        directState.usbEndpointOut = targetEndpoint;
+        renderDirectConnBar();
+      }
+
+      async function connectUsbPrinter() {
+        if (!window.isSecureContext) {
+          showToast("HTTPS 주소에서 크롬 브라우저로 열어야 USB 연결이 됩니다.");
+          return;
+        }
+        if (!navigator.usb) {
+          showToast("이 브라우저는 USB 직결을 지원하지 않습니다. 크롬(Chrome)을 사용해 주세요.");
+          return;
+        }
+        try {
+          await disconnectDirectPrinter(true);
+          const device = await navigator.usb.requestDevice({ filters: [] });
+          await openUsbDevice(device);
+          showToast(`✅ USB 연결 완료: ${directState.name}`);
+        } catch (err) {
+          if (err && err.name === "NotFoundError") return;
+          showToast("USB 연결 실패: " + (err && err.message ? err.message : "케이블과 전원을 확인하세요."));
+        }
+      }
+
+      async function tryAutoReconnectUsb() {
+        if (!window.isSecureContext || !navigator.usb) return;
+        try {
+          const devices = await navigator.usb.getDevices();
+          if (devices && devices.length > 0 && !directState.type) {
+            await openUsbDevice(devices[0]);
+          }
+        } catch (e) {}
+      }
+
+      async function connectBlePrinter() {
+        if (!window.isSecureContext) {
+          showToast("HTTPS 주소에서 크롬 브라우저로 열어야 BLE 연결이 됩니다.");
+          return;
+        }
+        if (!navigator.bluetooth) {
+          showToast("이 브라우저는 BLE 직결을 지원하지 않습니다. 크롬(Chrome)을 사용해 주세요.");
+          return;
+        }
+        try {
+          await disconnectDirectPrinter(true);
+          showToast("블루투스 프린터를 선택해 주세요...");
+          const device = await navigator.bluetooth.requestDevice({
+            acceptAllDevices: true,
+            optionalServices: BLE_SERVICE_UUIDS
+          });
+
+          const server = await device.gatt.connect();
+          const services = await server.getPrimaryServices();
+          let writeChar = null;
+
+          for (const svc of services) {
+            try {
+              const chars = await svc.getCharacteristics();
+              for (const ch of chars) {
+                if (ch.properties.writeWithoutResponse || ch.properties.write) {
+                  writeChar = ch;
+                  if (ch.properties.writeWithoutResponse) break;
+                }
+              }
+              if (writeChar && writeChar.properties.writeWithoutResponse) break;
+            } catch (e) {}
+          }
+
+          if (!writeChar) {
+            try { server.disconnect(); } catch (e) {}
+            showToast("이 프린터는 BLE 인쇄를 지원하지 않습니다. USB 유선 연결을 사용해 주세요.");
+            return;
+          }
+
+          device.addEventListener("gattserverdisconnected", () => {
+            if (directState.bleDevice === device) {
+              directState.type = null;
+              directState.bleServer = null;
+              directState.bleChar = null;
+              renderDirectConnBar();
+              showToast("블루투스 프린터 연결이 끊어졌습니다.");
+            }
+          });
+
+          directState.type = "ble";
+          directState.name = device.name || "세우테크 BLE 프린터";
+          directState.bleDevice = device;
+          directState.bleServer = server;
+          directState.bleChar = writeChar;
+          renderDirectConnBar();
+          showToast(`✅ BLE 무선 연결 완료: ${directState.name}`);
+        } catch (err) {
+          if (err && err.name === "NotFoundError") return;
+          showToast("BLE 연결 실패: " + (err && err.message ? err.message : "프린터 전원을 확인하세요."));
+        }
+      }
+
+      async function sendBytesDirect(bytes, seq) {
+        if (directState.isPrinting) {
+          showToast("이전 영수증을 출력 중입니다. 잠시 후 다시 시도하세요.");
+          return;
+        }
+
+        if (directState.type === "usb" && directState.usbDevice && directState.usbDevice.opened) {
+          directState.isPrinting = true;
+          try {
+            const chunkSize = 4096;
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+              const slice = bytes.subarray(i, i + chunkSize);
+              await directState.usbDevice.transferOut(directState.usbEndpointOut, slice);
+            }
+            showToast(`No. ${seq} 저장 · USB 즉시 출력 완료!`);
+          } catch (err) {
+            showToast("USB 출력 오류: 연결을 다시 확인해 주세요.");
+            await disconnectDirectPrinter(true);
+          } finally {
+            directState.isPrinting = false;
+          }
+          return;
+        }
+
+        if (directState.type === "ble" && directState.bleDevice && directState.bleChar) {
+          directState.isPrinting = true;
+          try {
+            if (!directState.bleDevice.gatt.connected) {
+              directState.bleServer = await directState.bleDevice.gatt.connect();
+              const services = await directState.bleServer.getPrimaryServices();
+              let found = null;
+              for (const svc of services) {
+                try {
+                  const chars = await svc.getCharacteristics();
+                  found = chars.find((c) => c.properties.writeWithoutResponse || c.properties.write);
+                  if (found) break;
+                } catch (e) {}
+              }
+              if (!found) throw new Error("재연결 실패");
+              directState.bleChar = found;
+            }
+
+            let chunkSize = printerConfig.bleSpeed === "safe" ? 20 : 100;
+            const delayMs = printerConfig.bleSpeed === "safe" ? 22 : 12;
+            const useNoResp = Boolean(directState.bleChar.properties.writeWithoutResponse);
+
+            showToast(`No. ${seq} 저장 · BLE 출력 전송 중...`);
+
+            let offset = 0;
+            while (offset < bytes.length) {
+              const slice = bytes.subarray(offset, offset + chunkSize);
+              try {
+                if (useNoResp && typeof directState.bleChar.writeValueWithoutResponse === "function") {
+                  await directState.bleChar.writeValueWithoutResponse(slice);
+                } else {
+                  await directState.bleChar.writeValue(slice);
+                }
+                offset += slice.length;
+                if (delayMs > 0) await sleep(delayMs);
+              } catch (writeErr) {
+                if (chunkSize > 20) {
+                  // Auto-fallback to 20-byte MTU chunk on strict BLE devices
+                  chunkSize = 20;
+                  await sleep(30);
+                } else {
+                  throw writeErr;
+                }
+              }
+            }
+            showToast(`No. ${seq} 저장 · BLE 즉시 출력 완료!`);
+          } catch (err) {
+            showToast("BLE 출력 오류: 연결을 다시 시도하거나 안전(20B) 모드로 바꿔주세요.");
+          } finally {
+            directState.isPrinting = false;
+          }
+          return;
+        }
+
+        showToast("우측 상단 [직결출력 ON] 설정창에서 BLE 또는 USB 프린터를 연결해 주세요.");
+      }
+
+      function triggerPrint(record) {
+        const offCanvas = document.createElement("canvas");
+        drawReceiptCanvas(record, offCanvas);
+
+        if (isInIframe()) {
+          showToast("미리보기에서는 인쇄를 실행할 수 없습니다. 브라우저에서 열어주세요.");
+          return;
+        }
+
+        if (printerConfig.printMode === "direct") {
+          const bytes = canvasToEscPosBytes(offCanvas, printerConfig.autoCut, printerConfig.cutMode);
+          sendBytesDirect(bytes, record.seq);
+          return;
+        }
+
+        if (printerConfig.printMode === "rawbt") {
+          try {
+            const b64 = canvasToEscPosBase64(offCanvas, printerConfig.autoCut, printerConfig.cutMode);
+            // Direct top-level intent navigation on user click (no settings/preview dialog)
+            window.location.href = "rawbt:base64," + b64;
+            showToast(`No. ${record.seq} 저장 · 바로 출력 전송`);
+          } catch (e) {
+            showToast("RawBT 전송 오류가 발생했습니다.");
+          }
+          return;
+        }
+
+        // Fallback: Android system print dialog
+        applyPrintLayout();
+        const dataUrl = offCanvas.toDataURL("image/png");
+        elPrintReceiptImg.onload = function () {
+          setTimeout(() => {
+            window.print();
+          }, 120);
+        };
+        elPrintReceiptImg.src = dataUrl;
+      }
+
+      function updatePreviewCanvas() {
+        const sampleRecord = {
+          seq: getNextSeqForDate(getTodayStr()),
+          date: getTodayStr(),
+          time: getTimeStr(),
+          phone: rawDigits.length >= 8 ? formatPhone(rawDigits) : "010-1234-5678",
+          memo: ""
+        };
+        drawReceiptCanvas(sampleRecord, elPreviewCanvas);
+      }
+
+      function buildSamsungSmsHref(phoneList) {
+        const cleanNumbers = phoneList
+          .map((p) => String(p || "").replace(/\D/g, ""))
+          .filter(Boolean);
+        return `sms:${cleanNumbers.join(";")}`;
+      }
+
+      function markRecordsSent(ids) {
+        const nowTime = getTimeStr();
+        let changed = false;
+        records = records.map((r) => {
+          if (ids.includes(r.id)) {
+            changed = true;
+            return { ...r, sent: true, sentAt: nowTime };
+          }
+          return r;
+        });
+        if (changed) {
+          saveRecords();
+          renderRecords();
+        }
+      }
+
+      function renderBulkBar() {
+        const validSelected = records.filter((r) => selectedIds.has(r.id));
+        selectedIds = new Set(validSelected.map((r) => r.id));
+
+        if (validSelected.length === 0 || currentTab !== "records") {
+          elBulkBar.classList.remove("show");
+          return;
+        }
+
+        elBulkCountText.textContent = `${validSelected.length}명 선택`;
+        elBulkSmsLink.href = buildSamsungSmsHref(validSelected.map((r) => r.rawPhone || r.phone));
+        elBulkBar.classList.add("show");
+      }
+
+      function renderRecords() {
+        renderDateSelector();
+
+        const today = getTodayStr();
+        const dateScoped =
+          selectedDate === "all"
+            ? records
+            : records.filter((r) => r.date === selectedDate);
+
+        const scopedTotal = dateScoped.length;
+        const unsentCount = dateScoped.filter((r) => !r.sent).length;
+        const sentCount = scopedTotal - unsentCount;
+
+        elTotalCountBadge.textContent = String(records.length);
+        elFilterAll.textContent = `전체 (${scopedTotal})`;
+        elFilterUnsent.textContent = `미발송 (${unsentCount})`;
+        elFilterSent.textContent = `발송완료 (${sentCount})`;
+
+        elFilterAll.classList.toggle("active", currentFilter === "all");
+        elFilterUnsent.classList.toggle("active", currentFilter === "unsent");
+        elFilterSent.classList.toggle("active", currentFilter === "sent");
+
+        const filtered = dateScoped.filter((r) => {
+          if (currentFilter === "unsent") return !r.sent;
+          if (currentFilter === "sent") return r.sent;
+          return true;
+        });
+
+        elRecordsContainer.innerHTML = "";
+
+        if (filtered.length === 0) {
+          const empty = document.createElement("div");
+          empty.className = "empty-state";
+          if (selectedDate !== "all" && scopedTotal === 0) {
+            empty.innerHTML = `<div>${escapeHtml(formatDateWithWeekday(selectedDate))}에 저장된 기록이 없습니다.</div><button id="btnEmptyShowAll" type="button" style="margin-top:10px;padding:8px 14px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-size:13px;font-weight:800;cursor:pointer;">전체 날짜 보기</button>`;
+            empty.querySelector("#btnEmptyShowAll").addEventListener("click", () => setSelectedDate("all"));
+          } else {
+            empty.textContent =
+              currentFilter === "unsent"
+                ? "미발송 번호가 없습니다."
+                : currentFilter === "sent"
+                ? "발송완료된 번호가 없습니다."
+                : "저장된 전화번호가 없습니다. 번호 입력 탭에서 추가해 보세요.";
+          }
+          elRecordsContainer.appendChild(empty);
+          renderBulkBar();
+          return;
+        }
+
+        const groups = {};
+        filtered.forEach((r) => {
+          if (!groups[r.date]) groups[r.date] = [];
+          groups[r.date].push(r);
+        });
+
+        const sortedDates = Object.keys(groups).sort((a, b) => (a < b ? 1 : -1));
+
+        sortedDates.forEach((dateStr) => {
+          const groupEl = document.createElement("section");
+          groupEl.className = "date-group";
+
+          const isSingleView = selectedDate === dateStr;
+          const headerEl = document.createElement("div");
+          headerEl.className = "date-header";
+          headerEl.innerHTML = `
+            <div class="date-header-left">
+              <span>${escapeHtml(formatDateWithWeekday(dateStr))}</span>
+              ${dateStr === today ? '<span class="today-tag">오늘</span>' : ""}
+            </div>
+            <div class="date-header-right">
+              <span class="date-count">${groups[dateStr].length}건</span>
+              <button class="date-focus-btn" type="button">${isSingleView ? "전체 보기" : "이 날짜만"}</button>
+            </div>
+          `;
+          headerEl.addEventListener("click", () => {
+            setSelectedDate(isSingleView ? "all" : dateStr);
+          });
+          groupEl.appendChild(headerEl);
+
+          groups[dateStr].forEach((rec) => {
+            const card = document.createElement("article");
+            card.className = `record-card${rec.sent ? " sent" : ""}${selectedIds.has(rec.id) ? " selected" : ""}`;
+
+            const smsHref = buildSamsungSmsHref([rec.rawPhone || rec.phone]);
+            const telHref = `tel:${(rec.rawPhone || rec.phone).replace(/\D/g, "")}`;
+
+            card.innerHTML = `
+              <div class="card-top">
+                <div class="card-left">
+                  <input class="rec-checkbox" type="checkbox" ${selectedIds.has(rec.id) ? "checked" : ""} aria-label="선택" />
+                  <div class="rec-info">
+                    <div class="rec-meta">
+                      <span class="rec-seq">No. ${rec.seq}</span>
+                      <button class="status-badge ${rec.sent ? "sent" : "unsent"}" type="button" title="눌러서 발송 상태 전환">
+                        ${rec.sent ? `✓ 발송완료${rec.sentAt ? " · " + rec.sentAt : ""}` : "미발송"}
+                      </button>
+                      <span class="rec-time">${rec.time}</span>
+                    </div>
+                    <div class="rec-phone">${rec.phone}</div>
+                    ${rec.memo ? `<div class="rec-memo">📝 ${escapeHtml(rec.memo)}</div>` : ""}
+                  </div>
+                </div>
+                <div class="card-top-right">
+                  <button class="icon-btn btn-reprint" type="button" title="영수증 재출력">🖨️</button>
+                  <button class="icon-btn del btn-delete" type="button" title="삭제">🗑️</button>
+                </div>
+              </div>
+              <div class="card-actions">
+                <a class="act-link act-call" href="${telHref}">📞 전화</a>
+                <a class="act-link act-sms${rec.sent ? " sent-again" : ""}" href="${smsHref}">
+                  ${rec.sent ? "✓ 문자 다시 보내기" : "💬 문자 보내기"}
+                </a>
+              </div>
+            `;
+
+            const checkbox = card.querySelector(".rec-checkbox");
+            checkbox.addEventListener("change", () => {
+              if (checkbox.checked) selectedIds.add(rec.id);
+              else selectedIds.delete(rec.id);
+              card.classList.toggle("selected", checkbox.checked);
+              renderBulkBar();
+            });
+
+            const statusBtn = card.querySelector(".status-badge");
+            statusBtn.addEventListener("click", () => {
+              rec.sent = !rec.sent;
+              rec.sentAt = rec.sent ? getTimeStr() : "";
+              saveRecords();
+              renderRecords();
+              showToast(rec.sent ? "발송완료로 변경했습니다." : "미발송으로 변경했습니다.");
+            });
+
+            const reprintBtn = card.querySelector(".btn-reprint");
+            reprintBtn.addEventListener("click", () => {
+              triggerPrint(rec);
+            });
+
+            const deleteBtn = card.querySelector(".btn-delete");
+            deleteBtn.addEventListener("click", () => {
+              records = records.filter((item) => item.id !== rec.id);
+              selectedIds.delete(rec.id);
+              saveRecords();
+              renderKeypadDisplay();
+              renderRecords();
+              showToast("기록을 삭제했습니다.");
+            });
+
+            const smsLink = card.querySelector(".act-sms");
+            smsLink.addEventListener("click", (e) => {
+              markRecordsSent([rec.id]);
+              if (isInIframe()) {
+                e.preventDefault();
+                copyText(rec.phone);
+                showToast("미리보기에서는 번호가 복사됩니다. 실제 폰에서 문자 앱이 열립니다.");
+              }
+            });
+
+            const callLink = card.querySelector(".act-call");
+            callLink.addEventListener("click", (e) => {
+              if (isInIframe()) {
+                e.preventDefault();
+                copyText(rec.phone);
+                showToast("미리보기에서는 번호가 복사됩니다.");
+              }
+            });
+
+            groupEl.appendChild(card);
+          });
+
+          elRecordsContainer.appendChild(groupEl);
+        });
+
+        renderBulkBar();
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+        }
+      }
+
+      function switchTab(tab) {
+        currentTab = tab;
+        elTabKeypad.classList.toggle("active", tab === "keypad");
+        elTabRecords.classList.toggle("active", tab === "records");
+        elScreenKeypad.classList.toggle("active", tab === "keypad");
+        elScreenRecords.classList.toggle("active", tab === "records");
+        renderBulkBar();
+      }
+
+      // Event bindings
+      elTabKeypad.addEventListener("click", () => switchTab("keypad"));
+      elTabRecords.addEventListener("click", () => {
+        switchTab("records");
+        renderRecords();
+      });
+
+      document.querySelectorAll(".key-btn[data-key]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (rawDigits.length >= 11) return;
+          rawDigits += btn.getAttribute("data-key");
+          renderKeypadDisplay();
+        });
+      });
+
+      document.getElementById("btnBack").addEventListener("click", () => {
+        rawDigits = rawDigits.slice(0, -1);
+        renderKeypadDisplay();
+      });
+
+      document.getElementById("btnClear").addEventListener("click", () => {
+        if (rawDigits === "010") {
+          rawDigits = "";
+          showToast("입력을 비웠습니다. 지역번호를 입력할 수 있습니다.");
+        } else {
+          rawDigits = "010";
+        }
+        renderKeypadDisplay();
+      });
+
+      document.getElementById("btnSave").addEventListener("click", () => {
+        if (!rawDigits || rawDigits === "010" || rawDigits.length < 8) {
+          showToast("전화번호를 정확히 입력해 주세요.");
+          return;
+        }
+
+        const now = new Date();
+        const today = getTodayStr(now);
+        const seq = getNextSeqForDate(today);
+        const formatted = formatPhone(rawDigits);
+
+        const newRecord = {
+          id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          date: today,
+          time: getTimeStr(now),
+          seq,
+          phone: formatted,
+          rawPhone: rawDigits,
+          memo: "",
+          sent: false,
+          sentAt: ""
+        };
+
+        records.unshift(newRecord);
+        saveRecords();
+
+        rawDigits = "010";
+        renderKeypadDisplay();
+        renderRecords();
+
+        if (printerConfig.autoPrint) {
+          triggerPrint(newRecord);
+        } else {
+          showToast(`No. ${seq} 저장 완료`);
+        }
+      });
+
+      document.querySelectorAll(".filter-pill").forEach((pill) => {
+        pill.addEventListener("click", () => {
+          currentFilter = pill.getAttribute("data-filter");
+          renderRecords();
+        });
+      });
+
+      elDateFilterSelect.addEventListener("change", () => {
+        setSelectedDate(elDateFilterSelect.value);
+      });
+
+      elBtnDateAll.addEventListener("click", () => {
+        setSelectedDate("all");
+      });
+
+      elBtnDateToday.addEventListener("click", () => {
+        setSelectedDate(getTodayStr());
+      });
+
+      elNativeDatePicker.addEventListener("change", () => {
+        if (elNativeDatePicker.value) {
+          setSelectedDate(elNativeDatePicker.value);
+        }
+      });
+
+      elBtnPrevDate.addEventListener("click", () => {
+        const recordedDates = getRecordedDatesDesc();
+        if (recordedDates.length === 0) return;
+        if (selectedDate === "all") {
+          setSelectedDate(recordedDates[0]);
+          return;
+        }
+        const older = recordedDates.find((d) => d < selectedDate);
+        if (older) setSelectedDate(older);
+      });
+
+      elBtnNextDate.addEventListener("click", () => {
+        const recordedDates = getRecordedDatesDesc();
+        if (recordedDates.length === 0 || selectedDate === "all") return;
+        const newerList = recordedDates.filter((d) => d > selectedDate);
+        if (newerList.length > 0) {
+          setSelectedDate(newerList[newerList.length - 1]);
+        }
+      });
+
+      document.getElementById("btnSelectUnsent").addEventListener("click", () => {
+        const scoped = selectedDate === "all" ? records : records.filter((r) => r.date === selectedDate);
+        const unsent = scoped.filter((r) => !r.sent);
+        if (unsent.length === 0) {
+          showToast("선택할 미발송 번호가 없습니다.");
+          return;
+        }
+        selectedIds = new Set(unsent.map((r) => r.id));
+        renderRecords();
+        const prefix = selectedDate === "all" ? "전체 " : `${selectedDate} `;
+        showToast(`${prefix}미발송 ${unsent.length}건을 선택했습니다.`);
+      });
+
+      document.getElementById("btnBulkClear").addEventListener("click", () => {
+        selectedIds.clear();
+        renderRecords();
+      });
+
+      elBulkSmsLink.addEventListener("click", (e) => {
+        const ids = Array.from(selectedIds);
+        if (ids.length === 0) {
+          e.preventDefault();
+          return;
+        }
+        markRecordsSent(ids);
+        selectedIds.clear();
+        renderBulkBar();
+
+        if (isInIframe()) {
+          e.preventDefault();
+          showToast("미리보기 환경입니다. 실제 폰 브라우저에서 삼성 문자가 열립니다.");
+        }
+      });
+
+      document.getElementById("btnExportCsv").addEventListener("click", () => {
+        const targetRecords = selectedDate === "all" ? records : records.filter((r) => r.date === selectedDate);
+        if (targetRecords.length === 0) {
+          showToast("내보낼 기록이 없습니다.");
+          return;
+        }
+        const header = ["날짜", "No", "저장시간", "전화번호", "메모", "문자발송여부", "발송시간"];
+        const rows = targetRecords.map((r) => [
+          r.date,
+          r.seq,
+          r.time,
+          r.phone,
+          `"${String(r.memo || "").replace(/"/g, '""')}"`,
+          r.sent ? "발송완료" : "미발송",
+          r.sentAt || ""
+        ]);
+        const csv = "\uFEFF" + [header.join(","), ...rows.map((row) => row.join(","))].join("\n");
+        const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        const suffix = selectedDate === "all" ? getTodayStr() : selectedDate;
+        a.download = `옷파는수선집_전화번호기록_${suffix}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast(
+          selectedDate === "all"
+            ? `전체 기록 ${targetRecords.length}건을 CSV로 저장했습니다.`
+            : `${selectedDate} 기록 ${targetRecords.length}건을 CSV로 저장했습니다.`
+        );
+      });
+
+      // Printer Modal Events
+      elPrinterStatusBtn.addEventListener("click", () => {
+        renderPrinterUI();
+        updatePreviewCanvas();
+        elPrinterModal.classList.add("open");
+      });
+
+      document.getElementById("closePrinterModal").addEventListener("click", () => {
+        elPrinterModal.classList.remove("open");
+      });
+
+      elPrinterModal.addEventListener("click", (e) => {
+        if (e.target === elPrinterModal) elPrinterModal.classList.remove("open");
+      });
+
+      elToggleAutoPrint.addEventListener("click", () => {
+        printerConfig.autoPrint = !printerConfig.autoPrint;
+        savePrinterConfig();
+        renderPrinterUI();
+      });
+
+      elBtnConnectBle.addEventListener("click", connectBlePrinter);
+      elBtnConnectUsb.addEventListener("click", connectUsbPrinter);
+      elBtnDisconnectDirect.addEventListener("click", () => disconnectDirectPrinter(false));
+
+      elModeDirectBtn.addEventListener("click", () => {
+        printerConfig.printMode = "direct";
+        savePrinterConfig();
+        renderPrinterUI();
+      });
+
+      elModeRawbtBtn.addEventListener("click", () => {
+        printerConfig.printMode = "rawbt";
+        savePrinterConfig();
+        renderPrinterUI();
+      });
+
+      elBleFastBtn.addEventListener("click", () => {
+        printerConfig.bleSpeed = "fast";
+        savePrinterConfig();
+        renderPrinterUI();
+      });
+
+      elBleSafeBtn.addEventListener("click", () => {
+        printerConfig.bleSpeed = "safe";
+        savePrinterConfig();
+        renderPrinterUI();
+      });
+
+      if (navigator.usb) {
+        navigator.usb.addEventListener("disconnect", (ev) => {
+          if (directState.usbDevice && ev.device === directState.usbDevice) {
+            disconnectDirectPrinter(true);
+            showToast("USB 프린터 케이블이 분리되었습니다.");
+          }
+        });
+        navigator.usb.addEventListener("connect", () => {
+          tryAutoReconnectUsb();
+        });
+      }
+
+      elModeSystemBtn.addEventListener("click", () => {
+        printerConfig.printMode = "system";
+        savePrinterConfig();
+        renderPrinterUI();
+      });
+
+      elWidth58Btn.addEventListener("click", () => {
+        printerConfig.paperWidth = 58;
+        savePrinterConfig();
+        renderPrinterUI();
+        updatePreviewCanvas();
+      });
+
+      elWidth80Btn.addEventListener("click", () => {
+        printerConfig.paperWidth = 80;
+        savePrinterConfig();
+        renderPrinterUI();
+        updatePreviewCanvas();
+      });
+
+      elToggleAutoCut.addEventListener("click", () => {
+        printerConfig.autoCut = !printerConfig.autoCut;
+        savePrinterConfig();
+        renderPrinterUI();
+      });
+
+      elCutGsv1Btn.addEventListener("click", () => {
+        printerConfig.cutMode = "gsv1";
+        savePrinterConfig();
+        renderPrinterUI();
+      });
+
+      elCutEsciBtn.addEventListener("click", () => {
+        printerConfig.cutMode = "esci";
+        savePrinterConfig();
+        renderPrinterUI();
+      });
+
+      elCutGsv66Btn.addEventListener("click", () => {
+        printerConfig.cutMode = "gsv66";
+        savePrinterConfig();
+        renderPrinterUI();
+      });
+
+      elCutEscmBtn.addEventListener("click", () => {
+        printerConfig.cutMode = "escm";
+        savePrinterConfig();
+        renderPrinterUI();
+      });
+
+      elLenShortBtn.addEventListener("click", () => {
+        printerConfig.lengthMode = "short";
+        savePrinterConfig();
+        renderPrinterUI();
+        updatePreviewCanvas();
+      });
+
+      elLenMidBtn.addEventListener("click", () => {
+        printerConfig.lengthMode = "mid";
+        savePrinterConfig();
+        renderPrinterUI();
+        updatePreviewCanvas();
+      });
+
+      elLenLongBtn.addEventListener("click", () => {
+        printerConfig.lengthMode = "long";
+        savePrinterConfig();
+        renderPrinterUI();
+        updatePreviewCanvas();
+      });
+
+      document.getElementById("btnTestPrint").addEventListener("click", () => {
+        elPrinterModal.classList.remove("open");
+        const testRec = {
+          seq: getNextSeqForDate(getTodayStr()),
+          date: getTodayStr(),
+          time: getTimeStr(),
+          phone: "010-1234-5678",
+          memo: ""
+        };
+        triggerPrint(testRec);
+      });
+
+      // Initial render
+      renderPrinterUI();
+      renderKeypadDisplay();
+      renderRecords();
+      tryAutoReconnectUsb();
+    })();
+  </script>
+</body>
+</html>
