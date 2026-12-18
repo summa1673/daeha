@@ -1371,7 +1371,7 @@
         <button class="key-btn fn" type="button" id="btnBack">⌫ 지우기</button>
       </section>
 
-      <button id="btnSave" class="save-btn" type="button">✓ 저장 및 바로 출력</button>
+      <button id="btnSave" class="save-btn" type="button">저장</button>
     </main>
 
     <!-- Screen 2: Records -->
@@ -1476,7 +1476,8 @@
         </div>
         <div class="seg-group" style="width: 100%; flex-wrap: wrap;">
           <button id="modeDirectBtn" class="seg-btn active" type="button">크롬 직결(무료 1터치)</button>
-          <button id="modeRawbtBtn" class="seg-btn" type="button">RawBT 기본</button>
+          <button id="modeRawbtBtn" class="seg-btn" type="button">RawBT 이미지(무선 추천)</button>
+          <button id="modeRawbtEscposBtn" class="seg-btn" type="button">RawBT ESC/POS(분할)</button>
           <button id="modeSystemBtn" class="seg-btn" type="button">표준 인쇄창</button>
         </div>
       </div>
@@ -1571,7 +1572,7 @@
 
       <button id="btnTestPrint" class="test-print-btn" type="button">🖨️ 설정창 없이 테스트 바로 출력</button>
       <div class="print-guide">
-        <b>HTTPS 크롬 직결 안내:</b> 무료 HTTPS 주소로 연 뒤 <b>크롬(Chrome)</b>에서 위 설정창의 <b>📶 BLE 연결</b>(무선) 또는 <b>🔌 USB 연결</b>(OTG 유선)을 한 번만 눌러두면, 이후 <b>저장 및 바로 출력</b> 1번 터치만으로 팝업 없이 즉시 인쇄·컷팅됩니다. (저장된 고객 번호는 서버가 아닌 이 기기에만 보관됩니다.)
+        <b>HTTPS 크롬 직결 안내:</b> 무료 HTTPS 주소로 연 뒤 <b>크롬(Chrome)</b>에서 위 설정창의 <b>📶 BLE 연결</b>(무선) 또는 <b>🔌 USB 연결</b>(OTG 유선)을 한 번만 눌러두면, 이후 <b>저장</b> 1번 터치만으로 팝업 없이 즉시 인쇄·컷팅됩니다. (저장된 고객 번호는 서버가 아닌 이 기기에만 보관됩니다.)
       </div>
     </div>
   </div>
@@ -1697,6 +1698,7 @@
       const elBtnDisconnectDirect = document.getElementById("btnDisconnectDirect");
       const elModeDirectBtn = document.getElementById("modeDirectBtn");
       const elModeRawbtBtn = document.getElementById("modeRawbtBtn");
+      const elModeRawbtEscposBtn = document.getElementById("modeRawbtEscposBtn");
       const elModeSystemBtn = document.getElementById("modeSystemBtn");
       const elBleFastBtn = document.getElementById("bleFastBtn");
       const elBleSafeBtn = document.getElementById("bleSafeBtn");
@@ -1865,7 +1867,7 @@
           if (saved) {
             return {
               autoPrint: Boolean(saved.autoPrint),
-              printMode: ["direct", "rawbt", "system"].includes(saved.printMode) ? saved.printMode : "direct",
+              printMode: ["direct", "rawbt", "rawbt_escpos", "system"].includes(saved.printMode) ? saved.printMode : "direct",
               bleSpeed: saved.bleSpeed === "safe" ? "safe" : "fast",
               paperDots: [384, 512, 576].includes(Number(saved.paperDots)) ? Number(saved.paperDots) : 512,
               widthScale: clampWidthScale(saved.widthScale ?? 100),
@@ -2140,7 +2142,9 @@
             elPrinterStatusBtn.textContent = "⚙️ 설정 · 직결 ON";
           }
         } else if (printerConfig.printMode === "rawbt") {
-          elPrinterStatusBtn.textContent = "⚙️ 설정 · RawBT";
+          elPrinterStatusBtn.textContent = "⚙️ 설정 · RawBT 이미지";
+        } else if (printerConfig.printMode === "rawbt_escpos") {
+          elPrinterStatusBtn.textContent = "⚙️ 설정 · RawBT 분할";
         } else {
           elPrinterStatusBtn.textContent = "⚙️ 설정 · 인쇄창";
         }
@@ -2193,16 +2197,15 @@
         if (printerConfig.autoPrint) {
           elToggleAutoPrint.textContent = "ON";
           elToggleAutoPrint.className = "toggle-btn on";
-          elBtnSave.textContent =
-            printerConfig.printMode === "system" ? "✓ 저장하기" : "✓ 저장 및 바로 출력";
         } else {
           elToggleAutoPrint.textContent = "OFF";
           elToggleAutoPrint.className = "toggle-btn off";
-          elBtnSave.textContent = "✓ 저장하기";
         }
+        elBtnSave.textContent = "저장";
 
         elModeDirectBtn.classList.toggle("active", printerConfig.printMode === "direct");
         elModeRawbtBtn.classList.toggle("active", printerConfig.printMode === "rawbt");
+        elModeRawbtEscposBtn.classList.toggle("active", printerConfig.printMode === "rawbt_escpos");
         elModeSystemBtn.classList.toggle("active", printerConfig.printMode === "system");
 
         elBleFastBtn.classList.toggle("active", printerConfig.bleSpeed === "fast");
@@ -2395,53 +2398,67 @@
         const imgData = ctx.getImageData(0, 0, width, height).data;
 
         const widthBytes = Math.ceil(width / 8);
-        const rasterSize = widthBytes * height;
-        // ESC @ (init) + ESC a 1 (center) + GS v 0 m=0 (raster bit image)
-        const header = [
-          0x1b, 0x40,
-          0x1b, 0x61, 0x01,
-          0x1d, 0x76, 0x30, 0x00,
-          widthBytes & 0xff, (widthBytes >> 8) & 0xff,
-          height & 0xff, (height >> 8) & 0xff
-        ];
-        // Flush raster buffer with LF (0x0A) + feed 5 lines (ESC d 5)
-        let footer = [0x0a, 0x1b, 0x64, 0x05];
+        const bandHeight = 24;
+        const bandCount = Math.ceil(height / bandHeight);
+
+        // ESC @ (init) + ESC a 1 (center) + ESC 3 0 (0-dot line spacing for seamless band stitching)
+        const initBytes = [0x1b, 0x40, 0x1b, 0x61, 0x01, 0x1b, 0x33, 0x00];
+
+        // Restore line spacing (ESC 2) + LF + feed + optional cut
+        let footer = [0x1b, 0x32, 0x0a, 0x1b, 0x64, 0x05];
         if (autoCut) {
           if (cutMode === "gsv66") {
-            // LF + Feed 4 lines + GS V 66 16 (feed to cutter position & partial cut)
-            footer = [0x0a, 0x1b, 0x64, 0x04, 0x1d, 0x56, 0x42, 0x10];
+            // ESC 2 + LF + Feed 4 lines + GS V 66 16 (feed to cutter position & partial cut)
+            footer = [0x1b, 0x32, 0x0a, 0x1b, 0x64, 0x04, 0x1d, 0x56, 0x42, 0x10];
           } else if (cutMode === "esci") {
-            // LF + Feed 5 lines + ESC i (Full cut)
-            footer = [0x0a, 0x1b, 0x64, 0x05, 0x1b, 0x69];
+            // ESC 2 + LF + Feed 5 lines + ESC i (Full cut)
+            footer = [0x1b, 0x32, 0x0a, 0x1b, 0x64, 0x05, 0x1b, 0x69];
           } else if (cutMode === "escm") {
-            // LF + Feed 5 lines + ESC m (Partial cut)
-            footer = [0x0a, 0x1b, 0x64, 0x05, 0x1b, 0x6d];
+            // ESC 2 + LF + Feed 5 lines + ESC m (Partial cut)
+            footer = [0x1b, 0x32, 0x0a, 0x1b, 0x64, 0x05, 0x1b, 0x6d];
           } else {
-            // Default: LF + Feed 5 lines + GS V 1 (Standard ESC/POS partial cut)
-            footer = [0x0a, 0x1b, 0x64, 0x05, 0x1d, 0x56, 0x01];
+            // Default: ESC 2 + LF + Feed 5 lines + GS V 1 (Standard ESC/POS partial cut)
+            footer = [0x1b, 0x32, 0x0a, 0x1b, 0x64, 0x05, 0x1d, 0x56, 0x01];
           }
         }
 
-        const bytes = new Uint8Array(header.length + rasterSize + footer.length);
-        bytes.set(header, 0);
+        const totalSize = initBytes.length + bandCount * 8 + widthBytes * height + footer.length;
+        const bytes = new Uint8Array(totalSize);
+        let offset = 0;
 
-        let offset = header.length;
-        for (let y = 0; y < height; y++) {
-          for (let xb = 0; xb < widthBytes; xb++) {
-            let b = 0;
-            for (let bit = 0; bit < 8; bit++) {
-              const x = xb * 8 + bit;
-              if (x < width) {
-                const idx = (y * width + x) * 4;
-                const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
-                if (lum < 170) {
-                  b |= 0x80 >> bit;
+        bytes.set(initBytes, offset);
+        offset += initBytes.length;
+
+        // Slice into small 24px bands (yH=0, <= 1.5KB per command) to prevent Bluetooth buffer overflow
+        for (let yStart = 0; yStart < height; yStart += bandHeight) {
+          const curBandH = Math.min(bandHeight, height - yStart);
+          bytes[offset++] = 0x1d;
+          bytes[offset++] = 0x76;
+          bytes[offset++] = 0x30;
+          bytes[offset++] = 0x00;
+          bytes[offset++] = widthBytes & 0xff;
+          bytes[offset++] = (widthBytes >> 8) & 0xff;
+          bytes[offset++] = curBandH & 0xff;
+          bytes[offset++] = 0x00;
+
+          for (let y = yStart; y < yStart + curBandH; y++) {
+            for (let xb = 0; xb < widthBytes; xb++) {
+              let b = 0;
+              for (let bit = 0; bit < 8; bit++) {
+                const x = xb * 8 + bit;
+                if (x < width) {
+                  const idx = (y * width + x) * 4;
+                  const lum = 0.299 * imgData[idx] + 0.587 * imgData[idx + 1] + 0.114 * imgData[idx + 2];
+                  if (lum < 170) {
+                    b |= 0x80 >> bit;
+                  }
                 }
               }
+              bytes[offset++] = b;
             }
-            bytes[offset++] = b;
           }
         }
+
         bytes.set(footer, offset);
         return bytes;
       }
@@ -2725,10 +2742,21 @@
 
         if (printerConfig.printMode === "rawbt") {
           try {
+            // Send lightweight PNG image directly to RawBT's native Bluetooth image renderer
+            const pngDataUrl = offCanvas.toDataURL("image/png");
+            window.location.href = "rawbt:" + pngDataUrl;
+            showToast(`No. ${record.seq} 저장 · RawBT 이미지 출력 전송`);
+          } catch (e) {
+            showToast("RawBT 이미지 전송 오류가 발생했습니다.");
+          }
+          return;
+        }
+
+        if (printerConfig.printMode === "rawbt_escpos") {
+          try {
             const b64 = canvasToEscPosBase64(offCanvas, printerConfig.autoCut, printerConfig.cutMode);
-            // Direct top-level intent navigation on user click (no settings/preview dialog)
             window.location.href = "rawbt:base64," + b64;
-            showToast(`No. ${record.seq} 저장 · 바로 출력 전송`);
+            showToast(`No. ${record.seq} 저장 · RawBT 분할 출력 전송`);
           } catch (e) {
             showToast("RawBT 전송 오류가 발생했습니다.");
           }
@@ -3295,6 +3323,12 @@
 
       elModeRawbtBtn.addEventListener("click", () => {
         printerConfig.printMode = "rawbt";
+        savePrinterConfig();
+        renderPrinterUI();
+      });
+
+      elModeRawbtEscposBtn.addEventListener("click", () => {
+        printerConfig.printMode = "rawbt_escpos";
         savePrinterConfig();
         renderPrinterUI();
       });
